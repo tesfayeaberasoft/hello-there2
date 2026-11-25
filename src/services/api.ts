@@ -11,6 +11,7 @@ import { usePlatform } from "@/stores/platform";
 import { useTenant } from "@/stores/tenant";
 import { apiRequest, usingMockApi as clientUsingMockApi } from "@/services/apiClient";
 import { managerToUser } from "@/lib/rules/schools";
+import { checkTenantLogin } from "@/lib/rules/login";
 import { DEMO_PASSWORD } from "@/data/mock";
 import { t } from "@/i18n";
 import { uuid } from "@/lib/format";
@@ -84,7 +85,7 @@ route("POST", "/auth/login", (_, body) => {
     if (!school) return errR(t.tenant.schoolNotFound, 404);
     if (school.status === "suspended") return errR(t.tenant.suspendedBody, 403);
     const assignedMgr = usePlatform.getState().managers.find((m) => m.schoolId === school.id);
-    if (assignedMgr && assignedMgr.username.toLowerCase() === key) {
+    if (assignedMgr && assignedMgr.username.trim().toLowerCase() === key) {
       if (password !== assignedMgr.password) return errR(t.login.invalid, 401);
       return okR<LoginResponse>({ token: `mgr.${uuid()}`, user: managerToUser(assignedMgr) });
     }
@@ -94,16 +95,29 @@ route("POST", "/auth/login", (_, body) => {
     }
   }
   const db = useDb.getState();
-  const user = db.users.find((u) => u.username.toLowerCase() === key || u.email.toLowerCase() === key);
-  if (!user) return errR(t.login.invalid, 401);
-  if (!user.active) return errR(t.login.inactive, 403);
-  if (user.failedLogins >= MAX_FAILED_LOGINS) return errR(t.login.locked, 423);
-  if (password !== DEMO_PASSWORD) {
-    db.updateUser(user.id, { failedLogins: user.failedLogins + 1 });
-    return errR(t.login.invalid, 401);
+  const school = schoolSlug ? useTenant.getState().getSchool(schoolSlug) : undefined;
+  const res = checkTenantLogin({
+    users: db.users,
+    students: db.students,
+    username,
+    password,
+    tenant: school ? { id: school.id, slug: school.slug } : null,
+    fallbackPassword: DEMO_PASSWORD,
+    maxFailed: MAX_FAILED_LOGINS,
+    newId: uuid,
+    today: new Date().toISOString().slice(0, 10),
+  });
+  if (!res.ok) {
+    if (res.reason === "invalid") {
+      const u = db.users.find((x) => x.username.trim().toLowerCase() === key);
+      if (u) db.updateUser(u.id, { failedLogins: u.failedLogins + 1 });
+    }
+    return errR(res.reason === "inactive" ? t.login.inactive : res.reason === "locked" ? t.login.locked : t.login.invalid, res.reason === "invalid" ? 401 : res.reason === "locked" ? 423 : 403);
   }
-  db.updateUser(user.id, { failedLogins: 0, lastLogin: new Date().toISOString().slice(0, 19) });
-  return okR<LoginResponse>({ token: `demo.${uuid()}`, user });
+  if (res.createdFromStudent) useDb.setState((st) => ({ users: [...st.users, res.user] }));
+  const patch = { failedLogins: 0, lastLogin: new Date().toISOString().slice(0, 19) };
+  useDb.getState().updateUser(res.user.id, patch);
+  return okR<LoginResponse>({ token: `demo.${uuid()}`, user: { ...res.user, ...patch } });
 });
 
 route("POST", "/auth/logout", () => okR(null));

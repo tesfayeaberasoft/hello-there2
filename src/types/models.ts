@@ -26,6 +26,9 @@ export interface User {
   mustChangePassword?: boolean;
   /** Owning school tenant id when scoped to a school. */
   tenantId?: string;
+  schoolSlug?: string;
+  /** On-device prototype credential; seeded sample accounts fall back to the demo password. */
+  password?: string;
   createdAt: string;
 }
 
@@ -64,6 +67,10 @@ export interface Student {
   code: string;
   /** Login username (የመግቢያ ስም), unique within the school. */
   username?: string;
+  /** Initial sign-in password given at registration (on-device prototype). */
+  password?: string;
+  tenantId?: string;
+  schoolSlug?: string;
   fullName: string;
   christianName: string;
   gender: Gender;

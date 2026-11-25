@@ -483,11 +483,12 @@ export const useDb = create<DbState>()(
         logAudit: audit,
 
         addUser: (u) => {
-          if (get().users.some((x) => x.username.toLowerCase() === u.username.toLowerCase())) {
+          if (get().users.some((x) => x.username.trim().toLowerCase() === u.username.trim().toLowerCase())) {
             return fail(t.errors.usernameTaken);
           }
           const tid = get().tenantId;
-          const user: User = { ...u, ...(tid ? { tenantId: tid } : {}), id: uuid(), failedLogins: 0, createdAt: todayIso() };
+          const slug = get().tenantSlug;
+          const user: User = { ...u, username: u.username.trim().toLowerCase(), ...(tid ? { tenantId: tid } : {}), ...(slug ? { schoolSlug: slug } : {}), id: uuid(), failedLogins: 0, createdAt: todayIso() };
           set((s) => ({ users: [...s.users, user] }));
           audit("ተጠቃሚዎች", "መፍጠር", "ተጠቃሚ", user.id, `${user.fullName} (${t.roles[user.role]}) ተፈጠረ`);
           return ok(user);
@@ -504,7 +505,7 @@ export const useDb = create<DbState>()(
         },
         resetPassword: (id) => {
           const temp = generateTempPassword();
-          set((s) => ({ users: s.users.map((u) => (u.id === id ? { ...u, failedLogins: 0, mustChangePassword: true } : u)) }));
+          set((s) => ({ users: s.users.map((u) => (u.id === id ? { ...u, password: temp, failedLogins: 0, mustChangePassword: true } : u)) }));
           const u = get().users.find((x) => x.id === id);
           audit("ተጠቃሚዎች", "የይለፍ ቃል ማስጀመር", "ተጠቃሚ", id, `${u?.fullName ?? ""} — ጊዜያዊ የይለፍ ቃል ተሰጠ`);
           return temp;
@@ -583,16 +584,36 @@ export const useDb = create<DbState>()(
           const wanted = input.username ? normalizeUsername(input.username) : "";
           if (wanted && !isValidUsername(wanted)) return fail(t.errors.usernameInvalid);
           if (wanted && taken.some((u) => normalizeUsername(u) === wanted)) return fail(t.errors.usernameTaken);
+          const tid = s.tenantId;
+          const slug = s.tenantSlug;
+          const scope = { ...(tid ? { tenantId: tid } : {}), ...(slug ? { schoolSlug: slug } : {}) };
+          const password = generateTempPassword();
           const student: Student = {
             ...input,
             id: uuid(),
             code,
             username: wanted || uniqueUsername(baseStudentUsername(code), taken),
+            password,
+            ...scope,
             status: "active",
             joinDate: input.joinDate ?? todayIso(),
             enrollments: activeYear ? [{ academicYearId: activeYear.id, classId: input.classId, status: "enrolled" }] : [],
           };
-          set((st) => ({ students: [...st.students, student] }));
+          const account: User = {
+            id: uuid(),
+            username: student.username ?? code,
+            fullName: student.fullName,
+            email: "",
+            phone: student.phone,
+            role: "student",
+            studentId: student.id,
+            active: true,
+            failedLogins: 0,
+            password,
+            ...scope,
+            createdAt: todayIso(),
+          };
+          set((st) => ({ students: [...st.students, student], users: [...st.users, account] }));
           audit("ተማሪዎች", "መመዝገብ", "ተማሪ", student.id, `${student.fullName} ተመዘገበ`);
           return ok(student);
         },

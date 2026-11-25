@@ -26,14 +26,14 @@ import { Copy } from "lucide-react";
 import { isValidUsername, normalizeUsername, studentUsername, takenUsernames } from "@/lib/rules/student-username";
 
 /** Username chip with a copy-to-clipboard button. */
-export function CopyUsername({ value }: { value: string }) {
+export function CopyUsername({ value, label = s.username }: { value: string; label?: string }) {
   return (
     <span className="inline-flex max-w-full items-center gap-1.5">
       <span className="truncate rounded-md bg-brand/10 px-2 py-0.5 font-mono text-sm text-navy">{value}</span>
       <button
         type="button"
         className="tap inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-brand-deep"
-        aria-label={`${s.copy} ${s.username}`}
+        aria-label={`${s.copy} ${label}`}
         onClick={(e) => {
           e.stopPropagation();
           void navigator.clipboard?.writeText(value).then(() => toast.success(s.copied), () => toast.error(s.failed));
@@ -193,6 +193,7 @@ function StudentAccount({ id, embedded }: { id: string; embedded: boolean }) {
 export function StudentProfile({ id, embedded = false }: { id: string; embedded?: boolean }) {
   const db = useDb();
   const edit = useCan("students.edit");
+  const showPassword = useCan("admin.users");
   const allowed = useCanViewStudent(id);
   const [draft, setDraft] = useState<NewStudent | null>(null);
   const [status, setStatus] = useState<"active" | "inactive" | "graduated">("active");
@@ -246,6 +247,7 @@ export function StudentProfile({ id, embedded = false }: { id: string; embedded?
   const username = studentUsername(st, db.users);
   const details: Array<[string, ReactNode]> = [
     [s.username, <CopyUsername key="u" value={username} />],
+    ...(st.password && showPassword ? ([[s.password, <CopyUsername key="p" value={st.password} label={s.password} />]] as Array<[string, ReactNode]>) : []),
     [s.christianName, st.christianName],
     [s.gender, s[st.gender]],
     [s.class, db.classes.find((c) => c.id === st.classId)?.name],

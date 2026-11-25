@@ -98,7 +98,7 @@ export function LoginForm({ schoolName = SCHOOL_NAME, location, slug, suspended 
     }
     usePlatform.getState().changeManagerPassword(pendingAuth.userId, newPass);
     if (useDb.getState().users.some((x) => x.id === pendingAuth.userId)) {
-      useDb.getState().updateUser(pendingAuth.userId, { mustChangePassword: false });
+      useDb.getState().updateUser(pendingAuth.userId, { mustChangePassword: false, password: newPass });
     }
     setSession(pendingAuth.userId, pendingAuth.token, slug);
     if (slug) useTenant.getState().setActiveSlug(slug);
