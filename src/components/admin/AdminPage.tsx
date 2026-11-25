@@ -10,6 +10,7 @@ import { useDb } from "@/stores/db";
 import { useCan, useCurrentUser } from "@/hooks/use-session";
 import { Records, type RecordRow } from "@/components/finance/ModuleUi";
 import { UserDetail, YearDetail } from "@/components/admin/AdminDetails";
+import { TempPassword } from "@/components/admin/TempPassword";
 import { STAFF_ROLES, roleChangeBlock, staffUsers } from "@/lib/rules/accounts";
 import { RequirePerm } from "@/components/common/RequirePerm";
 import { Panel } from "@/components/common/Panel";
@@ -71,7 +72,7 @@ export function AdminPage({quick}:{quick?:Quick}={}) {
  const [selected,setSelected]=useState('users');const tab=tabs.some(([id])=>id===selected)?selected:tabs[0]?.[0]??'';
  const [query,setQuery]=useState('');const [role,setRole]=useState('');const [active,setActive]=useState('');const [editor,setEditor]=useState<EditorState|null>(quick?.action==='user'?{kind:'add'}:null);
  useQuickDone(quick,!!editor);
- const [detail,setDetail]=useState<{kind:'user'|'year';id:string}|null>(null);
+ const [detail,setDetail]=useState<{kind:'user'|'year';id:string}|null>(null);const [newTemp,setNewTemp]=useState<string|null>(null);
  const [confirmation,setConfirmation]=useState<{title:string;hint?:string;run:()=>void}|null>(null);
  const [auditUser,setAuditUser]=useState('');const [module,setModule]=useState('');const [action,setAction]=useState('');const [from,setFrom]=useState('');const [to,setTo]=useState('');const [limit,setLimit]=useState(50);
  const confirm=(title:string,run:()=>void,hint?:string)=>setConfirmation({title,run,...(hint?{hint}:{})});
@@ -93,7 +94,7 @@ export function AdminPage({quick}:{quick?:Quick}={}) {
  const save=(v:Values):boolean=>{
   if(editingUser&&users){const next=s(v,'role') as Role;if(!STAFF_ROLES.includes(next)){toast.error(c.invalid);return false;}if(roleChangeBlock(db.users,editingUser.id,next,user?.id)){toast.error(c.roleProtect);return false;}db.updateUser(editingUser.id,{fullName:s(v,'fullName'),email:s(v,'email'),phone:s(v,'phone'),role:next});}
   else if(editingYear&&years){if(!validRange(v)||db.academicYears.some(y=>y.id!==editingYear.id&&y.name===s(v,'name'))){toast.error(c.invalid);return false;}db.updateAcademicYear(editingYear.id,{name:s(v,'name'),startDate:s(v,'startDate'),endDate:s(v,'endDate')});}
-  else if(editorKind==='users'&&users){const next=s(v,'role') as Role;if(!STAFF_ROLES.includes(next)){toast.error(c.invalid);return false;}const result=db.addUser({username:s(v,'username'),fullName:s(v,'fullName'),email:s(v,'email'),phone:s(v,'phone'),role:next,active:s(v,'active')==='true'});if(!result.ok){toast.error(result.error);return false;}}
+  else if(editorKind==='users'&&users){const next=s(v,'role') as Role;if(!STAFF_ROLES.includes(next)){toast.error(c.invalid);return false;}const result=db.addUser({username:s(v,'username'),fullName:s(v,'fullName'),email:s(v,'email'),phone:s(v,'phone'),role:next,active:s(v,'active')==='true'});if(!result.ok){toast.error(result.error);return false;}if(result.value.password)setNewTemp(result.value.password);}
   else if(editorKind==='years'&&years){if(!validRange(v)||db.academicYears.some(y=>y.name===s(v,'name'))){toast.error(c.invalid);return false;}db.addAcademicYear({name:s(v,'name'),startDate:s(v,'startDate'),endDate:s(v,'endDate')});}
   else if(editorKind==='settings'&&settings){const names=[...new Set(s(v,'sessionNames').split(/[,፣]/).map(x=>x.trim()).filter(Boolean))];if(!Number.isFinite(n(v,'expenseThreshold'))||!Number.isFinite(n(v,'monthlyContribution'))||n(v,'expenseThreshold')<0||n(v,'monthlyContribution')<0||!names.length){toast.error(c.invalid);return false;}db.updateSettings({schoolName:s(v,'schoolName'),expenseThreshold:n(v,'expenseThreshold'),monthlyContribution:n(v,'monthlyContribution'),sessionNames:names,defaultCalendar:s(v,'defaultCalendar') as 'et'|'gc',defaultLanguage:s(v,'defaultLanguage') as 'am'|'om'|'en'});}
   else if(editorKind==='demo'&&settings){if(s(v,'confirmation')!==c.resetWord){toast.error(c.invalid);return false;}db.resetDemo();}
@@ -111,5 +112,6 @@ export function AdminPage({quick}:{quick?:Quick}={}) {
  </>}
  {confirmation&&<Confirm title={confirmation.title} {...(confirmation.hint?{hint:confirmation.hint}:{})} onConfirm={confirmation.run} onClose={()=>setConfirmation(null)} />}
  {editor&&<Editor key={`${editor.kind}-${'id' in editor?editor.id:tab}`} title={quick?.title??editorTitle} hint={editorKind==='demo'?c.resetWarning:editorKind==='users'?c.passwordNote:c.description} {...(editor.kind==='settings'&&editor.focus?{focusKey:editor.focus}:{})} initial={initial} fields={fields} onClose={()=>setEditor(null)} onSave={save} />}
+<Dialog open={!!newTemp} onOpenChange={o=>{if(!o)setNewTemp(null);}}><DialogContent><DialogHeader><DialogTitle>{c.tempPasswordReady}</DialogTitle><DialogDescription>{c.passwordNote}</DialogDescription></DialogHeader>{newTemp&&<TempPassword value={newTemp}/>}<Button className="tap" onClick={()=>setNewTemp(null)}>{c.close}</Button></DialogContent></Dialog>
  </div></RequirePerm>;
 }

@@ -59,3 +59,23 @@ describe("/:schoolSlug/login", () => {
     expect(res.ok).toBe(true);
   });
 });
+
+describe("password and status sync", () => {
+  it("lets a newly created staff user sign in with the generated password, and blocks a student set inactive via edit", async () => {
+    const school = useTenant.getState().registerSchool({ schoolName: "ባሕር ዳር", slug: "bahirdar-login", location: "ባሕር ዳር", phone: "+251911000004", email: "", status: "active" });
+    useDb.getState().activateTenant(school);
+    const added = useDb.getState().addUser({ username: "Teacher1 ", fullName: "መምህር", email: "", phone: "", role: "teacher", active: true });
+    if (!added.ok) throw new Error("add failed");
+    const staff = await api.auth.login({ username: "teacher1", password: added.value.password!, schoolSlug: school.slug });
+    expect(staff.ok).toBe(true);
+    expect((await api.auth.login({ username: "teacher1", password: DEMO_PASSWORD, schoolSlug: school.slug })).ok).toBe(false);
+
+    const classId = useDb.getState().classes[0]!.id;
+    const reg = useDb.getState().registerStudent({ ...newStudent(), fullName: "ዮናስ", gender: "M", birthDate: "2012-01-01", classId, username: "yonas" });
+    if (!reg.ok) throw new Error("register failed");
+    useDb.getState().updateStudent(reg.value.id, { status: "inactive" });
+    const res = await api.auth.login({ username: "yonas", password: reg.value.password!, schoolSlug: school.slug });
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error).toBe(t.login.inactive);
+  });
+});

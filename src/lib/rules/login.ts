@@ -46,7 +46,8 @@ export function checkTenantLogin(args: {
     const expected = user.password ?? student?.password ?? args.fallbackPassword;
     if (user.failedLogins >= args.maxFailed) return { ok: false, reason: "locked" };
     if (args.password !== expected) return { ok: false, reason: "invalid" };
-    if (!user.active) return { ok: false, reason: "inactive" };
+    const linked = user.studentId ? args.students.find((st) => st.id === user.studentId) : undefined;
+    if (!user.active || (linked && linked.status !== "active")) return { ok: false, reason: "inactive" };
     return { ok: true, user, createdFromStudent: false };
   }
   if (!student) return { ok: false, reason: "invalid" };

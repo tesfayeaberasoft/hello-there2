@@ -488,7 +488,7 @@ export const useDb = create<DbState>()(
           }
           const tid = get().tenantId;
           const slug = get().tenantSlug;
-          const user: User = { ...u, username: u.username.trim().toLowerCase(), ...(tid ? { tenantId: tid } : {}), ...(slug ? { schoolSlug: slug } : {}), id: uuid(), failedLogins: 0, createdAt: todayIso() };
+          const user: User = { password: generateTempPassword(), mustChangePassword: true, ...u, username: u.username.trim().toLowerCase(), ...(tid ? { tenantId: tid } : {}), ...(slug ? { schoolSlug: slug } : {}), id: uuid(), failedLogins: 0, createdAt: todayIso() };
           set((s) => ({ users: [...s.users, user] }));
           audit("ተጠቃሚዎች", "መፍጠር", "ተጠቃሚ", user.id, `${user.fullName} (${t.roles[user.role]}) ተፈጠረ`);
           return ok(user);
@@ -506,6 +506,8 @@ export const useDb = create<DbState>()(
         resetPassword: (id) => {
           const temp = generateTempPassword();
           set((s) => ({ users: s.users.map((u) => (u.id === id ? { ...u, password: temp, failedLogins: 0, mustChangePassword: true } : u)) }));
+          const linked = get().users.find((x) => x.id === id)?.studentId;
+          if (linked) set((s) => ({ students: s.students.map((x) => (x.id === linked ? { ...x, password: temp } : x)) }));
           const u = get().users.find((x) => x.id === id);
           audit("ተጠቃሚዎች", "የይለፍ ቃል ማስጀመር", "ተጠቃሚ", id, `${u?.fullName ?? ""} — ጊዜያዊ የይለፍ ቃል ተሰጠ`);
           return temp;
@@ -621,7 +623,11 @@ export const useDb = create<DbState>()(
           const username = patch.username ? normalizeUsername(patch.username) : undefined;
           set((s) => ({
             students: s.students.map((x) => (x.id === id ? { ...x, ...patch, ...(username ? { username } : {}) } : x)),
-            users: username ? s.users.map((u) => (u.studentId === id ? { ...u, username } : u)) : s.users,
+            users: s.users.map((u) =>
+              u.studentId === id
+                ? { ...u, ...(username ? { username } : {}), ...(patch.status ? { active: patch.status === "active" } : {}) }
+                : u,
+            ),
           }));
           audit("ተማሪዎች", "ማሻሻል", "ተማሪ", id, get().students.find((x) => x.id === id)?.fullName ?? "");
         },
