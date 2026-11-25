@@ -10,33 +10,584 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SchoolSlugRouteImport } from './routes/$schoolSlug'
+import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as SchoolSlugIndexRouteImport } from './routes/$schoolSlug/index'
+import { Route as SchoolSlugAuthedRouteImport } from './routes/$schoolSlug/_authed'
+import { Route as SchoolSlugLoginRouteImport } from './routes/$schoolSlug/login'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedAnnouncementsRouteImport } from './routes/_authenticated/announcements'
+import { Route as AuthenticatedAssetsRouteImport } from './routes/_authenticated/assets'
+import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authenticated/attendance'
+import { Route as AuthenticatedClassesRouteImport } from './routes/_authenticated/classes'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedDepartmentsRouteImport } from './routes/_authenticated/departments'
+import { Route as AuthenticatedDevelopmentRouteImport } from './routes/_authenticated/development'
+import { Route as AuthenticatedEventsRouteImport } from './routes/_authenticated/events'
+import { Route as AuthenticatedFinanceRouteImport } from './routes/_authenticated/finance'
+import { Route as AuthenticatedMezmurRouteImport } from './routes/_authenticated/mezmur'
+import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
+import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
+import { Route as AuthenticatedTasksRouteImport } from './routes/_authenticated/tasks'
+import { Route as SystemAdminIndexRouteImport } from './routes/system-admin/index'
+import { Route as SystemAdminConsoleRouteImport } from './routes/system-admin/_console'
+import { Route as SystemAdminLoginRouteImport } from './routes/system-admin/login'
+import { Route as SchoolSlugAuthedAdminRouteImport } from './routes/$schoolSlug/_authed/admin'
+import { Route as SchoolSlugAuthedAnnouncementsRouteImport } from './routes/$schoolSlug/_authed/announcements'
+import { Route as SchoolSlugAuthedAssetsRouteImport } from './routes/$schoolSlug/_authed/assets'
+import { Route as SchoolSlugAuthedAttendanceRouteImport } from './routes/$schoolSlug/_authed/attendance'
+import { Route as SchoolSlugAuthedClassesRouteImport } from './routes/$schoolSlug/_authed/classes'
+import { Route as SchoolSlugAuthedDashboardRouteImport } from './routes/$schoolSlug/_authed/dashboard'
+import { Route as SchoolSlugAuthedDepartmentsRouteImport } from './routes/$schoolSlug/_authed/departments'
+import { Route as SchoolSlugAuthedDevelopmentRouteImport } from './routes/$schoolSlug/_authed/development'
+import { Route as SchoolSlugAuthedEventsRouteImport } from './routes/$schoolSlug/_authed/events'
+import { Route as SchoolSlugAuthedFinanceRouteImport } from './routes/$schoolSlug/_authed/finance'
+import { Route as SchoolSlugAuthedMezmurRouteImport } from './routes/$schoolSlug/_authed/mezmur'
+import { Route as SchoolSlugAuthedNotificationsRouteImport } from './routes/$schoolSlug/_authed/notifications'
+import { Route as SchoolSlugAuthedProfileRouteImport } from './routes/$schoolSlug/_authed/profile'
+import { Route as SchoolSlugAuthedReportsRouteImport } from './routes/$schoolSlug/_authed/reports'
+import { Route as SchoolSlugAuthedTasksRouteImport } from './routes/$schoolSlug/_authed/tasks'
+import { Route as AuthenticatedStudentsIndexRouteImport } from './routes/_authenticated/students/index'
+import { Route as AuthenticatedStudentsIdRouteImport } from './routes/_authenticated/students/$id'
+import { Route as SystemAdminConsoleDashboardRouteImport } from './routes/system-admin/_console/dashboard'
+import { Route as SystemAdminConsoleSchoolsRouteImport } from './routes/system-admin/_console/schools'
+import { Route as SchoolSlugAuthedStudentsIndexRouteImport } from './routes/$schoolSlug/_authed/students/index'
+import { Route as SchoolSlugAuthedStudentsIdRouteImport } from './routes/$schoolSlug/_authed/students/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SchoolSlugRoute = SchoolSlugRouteImport.update({
+  id: '/$schoolSlug',
+  path: '/$schoolSlug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRoute = AuthenticatedRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SchoolSlugIndexRoute = SchoolSlugIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SchoolSlugRoute,
+} as any)
+const SchoolSlugAuthedRoute = SchoolSlugAuthedRouteImport.update({
+  id: '/_authed',
+  getParentRoute: () => SchoolSlugRoute,
+} as any)
+const SchoolSlugLoginRoute = SchoolSlugLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => SchoolSlugRoute,
+} as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAnnouncementsRoute =
+  AuthenticatedAnnouncementsRouteImport.update({
+    id: '/announcements',
+    path: '/announcements',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAssetsRoute = AuthenticatedAssetsRouteImport.update({
+  id: '/assets',
+  path: '/assets',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAttendanceRoute = AuthenticatedAttendanceRouteImport.update({
+  id: '/attendance',
+  path: '/attendance',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedClassesRoute = AuthenticatedClassesRouteImport.update({
+  id: '/classes',
+  path: '/classes',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedDepartmentsRoute =
+  AuthenticatedDepartmentsRouteImport.update({
+    id: '/departments',
+    path: '/departments',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedDevelopmentRoute =
+  AuthenticatedDevelopmentRouteImport.update({
+    id: '/development',
+    path: '/development',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedEventsRoute = AuthenticatedEventsRouteImport.update({
+  id: '/events',
+  path: '/events',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedFinanceRoute = AuthenticatedFinanceRouteImport.update({
+  id: '/finance',
+  path: '/finance',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMezmurRoute = AuthenticatedMezmurRouteImport.update({
+  id: '/mezmur',
+  path: '/mezmur',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedNotificationsRoute =
+  AuthenticatedNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedReportsRoute = AuthenticatedReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedTasksRoute = AuthenticatedTasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const SystemAdminIndexRoute = SystemAdminIndexRouteImport.update({
+  id: '/system-admin/',
+  path: '/system-admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SystemAdminConsoleRoute = SystemAdminConsoleRouteImport.update({
+  id: '/system-admin/_console',
+  path: '/system-admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SystemAdminLoginRoute = SystemAdminLoginRouteImport.update({
+  id: '/system-admin/login',
+  path: '/system-admin/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SchoolSlugAuthedAdminRoute = SchoolSlugAuthedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => SchoolSlugAuthedRoute,
+} as any)
+const SchoolSlugAuthedAnnouncementsRoute =
+  SchoolSlugAuthedAnnouncementsRouteImport.update({
+    id: '/announcements',
+    path: '/announcements',
+    getParentRoute: () => SchoolSlugAuthedRoute,
+  } as any)
+const SchoolSlugAuthedAssetsRoute = SchoolSlugAuthedAssetsRouteImport.update({
+  id: '/assets',
+  path: '/assets',
+  getParentRoute: () => SchoolSlugAuthedRoute,
+} as any)
+const SchoolSlugAuthedAttendanceRoute =
+  SchoolSlugAuthedAttendanceRouteImport.update({
+    id: '/attendance',
+    path: '/attendance',
+    getParentRoute: () => SchoolSlugAuthedRoute,
+  } as any)
+const SchoolSlugAuthedClassesRoute = SchoolSlugAuthedClassesRouteImport.update({
+  id: '/classes',
+  path: '/classes',
+  getParentRoute: () => SchoolSlugAuthedRoute,
+} as any)
+const SchoolSlugAuthedDashboardRoute =
+  SchoolSlugAuthedDashboardRouteImport.update({
+    id: '/dashboard',
+    path: '/dashboard',
+    getParentRoute: () => SchoolSlugAuthedRoute,
+  } as any)
+const SchoolSlugAuthedDepartmentsRoute =
+  SchoolSlugAuthedDepartmentsRouteImport.update({
+    id: '/departments',
+    path: '/departments',
+    getParentRoute: () => SchoolSlugAuthedRoute,
+  } as any)
+const SchoolSlugAuthedDevelopmentRoute =
+  SchoolSlugAuthedDevelopmentRouteImport.update({
+    id: '/development',
+    path: '/development',
+    getParentRoute: () => SchoolSlugAuthedRoute,
+  } as any)
+const SchoolSlugAuthedEventsRoute = SchoolSlugAuthedEventsRouteImport.update({
+  id: '/events',
+  path: '/events',
+  getParentRoute: () => SchoolSlugAuthedRoute,
+} as any)
+const SchoolSlugAuthedFinanceRoute = SchoolSlugAuthedFinanceRouteImport.update({
+  id: '/finance',
+  path: '/finance',
+  getParentRoute: () => SchoolSlugAuthedRoute,
+} as any)
+const SchoolSlugAuthedMezmurRoute = SchoolSlugAuthedMezmurRouteImport.update({
+  id: '/mezmur',
+  path: '/mezmur',
+  getParentRoute: () => SchoolSlugAuthedRoute,
+} as any)
+const SchoolSlugAuthedNotificationsRoute =
+  SchoolSlugAuthedNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => SchoolSlugAuthedRoute,
+  } as any)
+const SchoolSlugAuthedProfileRoute = SchoolSlugAuthedProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => SchoolSlugAuthedRoute,
+} as any)
+const SchoolSlugAuthedReportsRoute = SchoolSlugAuthedReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => SchoolSlugAuthedRoute,
+} as any)
+const SchoolSlugAuthedTasksRoute = SchoolSlugAuthedTasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
+  getParentRoute: () => SchoolSlugAuthedRoute,
+} as any)
+const AuthenticatedStudentsIndexRoute =
+  AuthenticatedStudentsIndexRouteImport.update({
+    id: '/students/',
+    path: '/students/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedStudentsIdRoute = AuthenticatedStudentsIdRouteImport.update({
+  id: '/students/$id',
+  path: '/students/$id',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const SystemAdminConsoleDashboardRoute =
+  SystemAdminConsoleDashboardRouteImport.update({
+    id: '/dashboard',
+    path: '/dashboard',
+    getParentRoute: () => SystemAdminConsoleRoute,
+  } as any)
+const SystemAdminConsoleSchoolsRoute =
+  SystemAdminConsoleSchoolsRouteImport.update({
+    id: '/schools',
+    path: '/schools',
+    getParentRoute: () => SystemAdminConsoleRoute,
+  } as any)
+const SchoolSlugAuthedStudentsIndexRoute =
+  SchoolSlugAuthedStudentsIndexRouteImport.update({
+    id: '/students/',
+    path: '/students/',
+    getParentRoute: () => SchoolSlugAuthedRoute,
+  } as any)
+const SchoolSlugAuthedStudentsIdRoute =
+  SchoolSlugAuthedStudentsIdRouteImport.update({
+    id: '/students/$id',
+    path: '/students/$id',
+    getParentRoute: () => SchoolSlugAuthedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$schoolSlug': typeof SchoolSlugRouteWithChildren
+  '/login': typeof LoginRoute
+  '/$schoolSlug/login': typeof SchoolSlugLoginRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/announcements': typeof AuthenticatedAnnouncementsRoute
+  '/assets': typeof AuthenticatedAssetsRoute
+  '/attendance': typeof AuthenticatedAttendanceRoute
+  '/classes': typeof AuthenticatedClassesRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/departments': typeof AuthenticatedDepartmentsRoute
+  '/development': typeof AuthenticatedDevelopmentRoute
+  '/events': typeof AuthenticatedEventsRoute
+  '/finance': typeof AuthenticatedFinanceRoute
+  '/mezmur': typeof AuthenticatedMezmurRoute
+  '/notifications': typeof AuthenticatedNotificationsRoute
+  '/profile': typeof AuthenticatedProfileRoute
+  '/reports': typeof AuthenticatedReportsRoute
+  '/tasks': typeof AuthenticatedTasksRoute
+  '/system-admin': typeof SystemAdminConsoleRouteWithChildren
+  '/system-admin/login': typeof SystemAdminLoginRoute
+  '/$schoolSlug/': typeof SchoolSlugIndexRoute
+  '/system-admin/': typeof SystemAdminIndexRoute
+  '/$schoolSlug/admin': typeof SchoolSlugAuthedAdminRoute
+  '/$schoolSlug/announcements': typeof SchoolSlugAuthedAnnouncementsRoute
+  '/$schoolSlug/assets': typeof SchoolSlugAuthedAssetsRoute
+  '/$schoolSlug/attendance': typeof SchoolSlugAuthedAttendanceRoute
+  '/$schoolSlug/classes': typeof SchoolSlugAuthedClassesRoute
+  '/$schoolSlug/dashboard': typeof SchoolSlugAuthedDashboardRoute
+  '/$schoolSlug/departments': typeof SchoolSlugAuthedDepartmentsRoute
+  '/$schoolSlug/development': typeof SchoolSlugAuthedDevelopmentRoute
+  '/$schoolSlug/events': typeof SchoolSlugAuthedEventsRoute
+  '/$schoolSlug/finance': typeof SchoolSlugAuthedFinanceRoute
+  '/$schoolSlug/mezmur': typeof SchoolSlugAuthedMezmurRoute
+  '/$schoolSlug/notifications': typeof SchoolSlugAuthedNotificationsRoute
+  '/$schoolSlug/profile': typeof SchoolSlugAuthedProfileRoute
+  '/$schoolSlug/reports': typeof SchoolSlugAuthedReportsRoute
+  '/$schoolSlug/tasks': typeof SchoolSlugAuthedTasksRoute
+  '/students/$id': typeof AuthenticatedStudentsIdRoute
+  '/system-admin/dashboard': typeof SystemAdminConsoleDashboardRoute
+  '/system-admin/schools': typeof SystemAdminConsoleSchoolsRoute
+  '/students/': typeof AuthenticatedStudentsIndexRoute
+  '/$schoolSlug/students/$id': typeof SchoolSlugAuthedStudentsIdRoute
+  '/$schoolSlug/students/': typeof SchoolSlugAuthedStudentsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/$schoolSlug': typeof SchoolSlugIndexRoute
+  '/$schoolSlug/login': typeof SchoolSlugLoginRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/announcements': typeof AuthenticatedAnnouncementsRoute
+  '/assets': typeof AuthenticatedAssetsRoute
+  '/attendance': typeof AuthenticatedAttendanceRoute
+  '/classes': typeof AuthenticatedClassesRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/departments': typeof AuthenticatedDepartmentsRoute
+  '/development': typeof AuthenticatedDevelopmentRoute
+  '/events': typeof AuthenticatedEventsRoute
+  '/finance': typeof AuthenticatedFinanceRoute
+  '/mezmur': typeof AuthenticatedMezmurRoute
+  '/notifications': typeof AuthenticatedNotificationsRoute
+  '/profile': typeof AuthenticatedProfileRoute
+  '/reports': typeof AuthenticatedReportsRoute
+  '/tasks': typeof AuthenticatedTasksRoute
+  '/system-admin': typeof SystemAdminIndexRoute
+  '/system-admin/login': typeof SystemAdminLoginRoute
+  '/$schoolSlug/admin': typeof SchoolSlugAuthedAdminRoute
+  '/$schoolSlug/announcements': typeof SchoolSlugAuthedAnnouncementsRoute
+  '/$schoolSlug/assets': typeof SchoolSlugAuthedAssetsRoute
+  '/$schoolSlug/attendance': typeof SchoolSlugAuthedAttendanceRoute
+  '/$schoolSlug/classes': typeof SchoolSlugAuthedClassesRoute
+  '/$schoolSlug/dashboard': typeof SchoolSlugAuthedDashboardRoute
+  '/$schoolSlug/departments': typeof SchoolSlugAuthedDepartmentsRoute
+  '/$schoolSlug/development': typeof SchoolSlugAuthedDevelopmentRoute
+  '/$schoolSlug/events': typeof SchoolSlugAuthedEventsRoute
+  '/$schoolSlug/finance': typeof SchoolSlugAuthedFinanceRoute
+  '/$schoolSlug/mezmur': typeof SchoolSlugAuthedMezmurRoute
+  '/$schoolSlug/notifications': typeof SchoolSlugAuthedNotificationsRoute
+  '/$schoolSlug/profile': typeof SchoolSlugAuthedProfileRoute
+  '/$schoolSlug/reports': typeof SchoolSlugAuthedReportsRoute
+  '/$schoolSlug/tasks': typeof SchoolSlugAuthedTasksRoute
+  '/students/$id': typeof AuthenticatedStudentsIdRoute
+  '/system-admin/dashboard': typeof SystemAdminConsoleDashboardRoute
+  '/system-admin/schools': typeof SystemAdminConsoleSchoolsRoute
+  '/students': typeof AuthenticatedStudentsIndexRoute
+  '/$schoolSlug/students/$id': typeof SchoolSlugAuthedStudentsIdRoute
+  '/$schoolSlug/students': typeof SchoolSlugAuthedStudentsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/$schoolSlug': typeof SchoolSlugRouteWithChildren
+  '/_authenticated': typeof AuthenticatedRouteWithChildren
+  '/login': typeof LoginRoute
+  '/$schoolSlug/_authed': typeof SchoolSlugAuthedRouteWithChildren
+  '/$schoolSlug/login': typeof SchoolSlugLoginRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/announcements': typeof AuthenticatedAnnouncementsRoute
+  '/_authenticated/assets': typeof AuthenticatedAssetsRoute
+  '/_authenticated/attendance': typeof AuthenticatedAttendanceRoute
+  '/_authenticated/classes': typeof AuthenticatedClassesRoute
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/departments': typeof AuthenticatedDepartmentsRoute
+  '/_authenticated/development': typeof AuthenticatedDevelopmentRoute
+  '/_authenticated/events': typeof AuthenticatedEventsRoute
+  '/_authenticated/finance': typeof AuthenticatedFinanceRoute
+  '/_authenticated/mezmur': typeof AuthenticatedMezmurRoute
+  '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
+  '/_authenticated/profile': typeof AuthenticatedProfileRoute
+  '/_authenticated/reports': typeof AuthenticatedReportsRoute
+  '/_authenticated/tasks': typeof AuthenticatedTasksRoute
+  '/system-admin/_console': typeof SystemAdminConsoleRouteWithChildren
+  '/system-admin/login': typeof SystemAdminLoginRoute
+  '/$schoolSlug/': typeof SchoolSlugIndexRoute
+  '/system-admin/': typeof SystemAdminIndexRoute
+  '/$schoolSlug/_authed/admin': typeof SchoolSlugAuthedAdminRoute
+  '/$schoolSlug/_authed/announcements': typeof SchoolSlugAuthedAnnouncementsRoute
+  '/$schoolSlug/_authed/assets': typeof SchoolSlugAuthedAssetsRoute
+  '/$schoolSlug/_authed/attendance': typeof SchoolSlugAuthedAttendanceRoute
+  '/$schoolSlug/_authed/classes': typeof SchoolSlugAuthedClassesRoute
+  '/$schoolSlug/_authed/dashboard': typeof SchoolSlugAuthedDashboardRoute
+  '/$schoolSlug/_authed/departments': typeof SchoolSlugAuthedDepartmentsRoute
+  '/$schoolSlug/_authed/development': typeof SchoolSlugAuthedDevelopmentRoute
+  '/$schoolSlug/_authed/events': typeof SchoolSlugAuthedEventsRoute
+  '/$schoolSlug/_authed/finance': typeof SchoolSlugAuthedFinanceRoute
+  '/$schoolSlug/_authed/mezmur': typeof SchoolSlugAuthedMezmurRoute
+  '/$schoolSlug/_authed/notifications': typeof SchoolSlugAuthedNotificationsRoute
+  '/$schoolSlug/_authed/profile': typeof SchoolSlugAuthedProfileRoute
+  '/$schoolSlug/_authed/reports': typeof SchoolSlugAuthedReportsRoute
+  '/$schoolSlug/_authed/tasks': typeof SchoolSlugAuthedTasksRoute
+  '/_authenticated/students/$id': typeof AuthenticatedStudentsIdRoute
+  '/system-admin/_console/dashboard': typeof SystemAdminConsoleDashboardRoute
+  '/system-admin/_console/schools': typeof SystemAdminConsoleSchoolsRoute
+  '/_authenticated/students/': typeof AuthenticatedStudentsIndexRoute
+  '/$schoolSlug/_authed/students/$id': typeof SchoolSlugAuthedStudentsIdRoute
+  '/$schoolSlug/_authed/students/': typeof SchoolSlugAuthedStudentsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/$schoolSlug'
+    | '/login'
+    | '/$schoolSlug/login'
+    | '/admin'
+    | '/announcements'
+    | '/assets'
+    | '/attendance'
+    | '/classes'
+    | '/dashboard'
+    | '/departments'
+    | '/development'
+    | '/events'
+    | '/finance'
+    | '/mezmur'
+    | '/notifications'
+    | '/profile'
+    | '/reports'
+    | '/tasks'
+    | '/system-admin'
+    | '/system-admin/login'
+    | '/$schoolSlug/'
+    | '/system-admin/'
+    | '/$schoolSlug/admin'
+    | '/$schoolSlug/announcements'
+    | '/$schoolSlug/assets'
+    | '/$schoolSlug/attendance'
+    | '/$schoolSlug/classes'
+    | '/$schoolSlug/dashboard'
+    | '/$schoolSlug/departments'
+    | '/$schoolSlug/development'
+    | '/$schoolSlug/events'
+    | '/$schoolSlug/finance'
+    | '/$schoolSlug/mezmur'
+    | '/$schoolSlug/notifications'
+    | '/$schoolSlug/profile'
+    | '/$schoolSlug/reports'
+    | '/$schoolSlug/tasks'
+    | '/students/$id'
+    | '/system-admin/dashboard'
+    | '/system-admin/schools'
+    | '/students/'
+    | '/$schoolSlug/students/$id'
+    | '/$schoolSlug/students/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/login'
+    | '/$schoolSlug'
+    | '/$schoolSlug/login'
+    | '/admin'
+    | '/announcements'
+    | '/assets'
+    | '/attendance'
+    | '/classes'
+    | '/dashboard'
+    | '/departments'
+    | '/development'
+    | '/events'
+    | '/finance'
+    | '/mezmur'
+    | '/notifications'
+    | '/profile'
+    | '/reports'
+    | '/tasks'
+    | '/system-admin'
+    | '/system-admin/login'
+    | '/$schoolSlug/admin'
+    | '/$schoolSlug/announcements'
+    | '/$schoolSlug/assets'
+    | '/$schoolSlug/attendance'
+    | '/$schoolSlug/classes'
+    | '/$schoolSlug/dashboard'
+    | '/$schoolSlug/departments'
+    | '/$schoolSlug/development'
+    | '/$schoolSlug/events'
+    | '/$schoolSlug/finance'
+    | '/$schoolSlug/mezmur'
+    | '/$schoolSlug/notifications'
+    | '/$schoolSlug/profile'
+    | '/$schoolSlug/reports'
+    | '/$schoolSlug/tasks'
+    | '/students/$id'
+    | '/system-admin/dashboard'
+    | '/system-admin/schools'
+    | '/students'
+    | '/$schoolSlug/students/$id'
+    | '/$schoolSlug/students'
+  id:
+    | '__root__'
+    | '/'
+    | '/$schoolSlug'
+    | '/_authenticated'
+    | '/login'
+    | '/$schoolSlug/_authed'
+    | '/$schoolSlug/login'
+    | '/_authenticated/admin'
+    | '/_authenticated/announcements'
+    | '/_authenticated/assets'
+    | '/_authenticated/attendance'
+    | '/_authenticated/classes'
+    | '/_authenticated/dashboard'
+    | '/_authenticated/departments'
+    | '/_authenticated/development'
+    | '/_authenticated/events'
+    | '/_authenticated/finance'
+    | '/_authenticated/mezmur'
+    | '/_authenticated/notifications'
+    | '/_authenticated/profile'
+    | '/_authenticated/reports'
+    | '/_authenticated/tasks'
+    | '/system-admin/_console'
+    | '/system-admin/login'
+    | '/$schoolSlug/'
+    | '/system-admin/'
+    | '/$schoolSlug/_authed/admin'
+    | '/$schoolSlug/_authed/announcements'
+    | '/$schoolSlug/_authed/assets'
+    | '/$schoolSlug/_authed/attendance'
+    | '/$schoolSlug/_authed/classes'
+    | '/$schoolSlug/_authed/dashboard'
+    | '/$schoolSlug/_authed/departments'
+    | '/$schoolSlug/_authed/development'
+    | '/$schoolSlug/_authed/events'
+    | '/$schoolSlug/_authed/finance'
+    | '/$schoolSlug/_authed/mezmur'
+    | '/$schoolSlug/_authed/notifications'
+    | '/$schoolSlug/_authed/profile'
+    | '/$schoolSlug/_authed/reports'
+    | '/$schoolSlug/_authed/tasks'
+    | '/_authenticated/students/$id'
+    | '/system-admin/_console/dashboard'
+    | '/system-admin/_console/schools'
+    | '/_authenticated/students/'
+    | '/$schoolSlug/_authed/students/$id'
+    | '/$schoolSlug/_authed/students/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SchoolSlugRoute: typeof SchoolSlugRouteWithChildren
+  AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
+  LoginRoute: typeof LoginRoute
+  SystemAdminConsoleRoute: typeof SystemAdminConsoleRouteWithChildren
+  SystemAdminLoginRoute: typeof SystemAdminLoginRoute
+  SystemAdminIndexRoute: typeof SystemAdminIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +599,448 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$schoolSlug': {
+      id: '/$schoolSlug'
+      path: '/$schoolSlug'
+      fullPath: '/$schoolSlug'
+      preLoaderRoute: typeof SchoolSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$schoolSlug/': {
+      id: '/$schoolSlug/'
+      path: '/'
+      fullPath: '/$schoolSlug/'
+      preLoaderRoute: typeof SchoolSlugIndexRouteImport
+      parentRoute: typeof SchoolSlugRoute
+    }
+    '/$schoolSlug/_authed': {
+      id: '/$schoolSlug/_authed'
+      path: ''
+      fullPath: '/$schoolSlug'
+      preLoaderRoute: typeof SchoolSlugAuthedRouteImport
+      parentRoute: typeof SchoolSlugRoute
+    }
+    '/$schoolSlug/login': {
+      id: '/$schoolSlug/login'
+      path: '/login'
+      fullPath: '/$schoolSlug/login'
+      preLoaderRoute: typeof SchoolSlugLoginRouteImport
+      parentRoute: typeof SchoolSlugRoute
+    }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/announcements': {
+      id: '/_authenticated/announcements'
+      path: '/announcements'
+      fullPath: '/announcements'
+      preLoaderRoute: typeof AuthenticatedAnnouncementsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/assets': {
+      id: '/_authenticated/assets'
+      path: '/assets'
+      fullPath: '/assets'
+      preLoaderRoute: typeof AuthenticatedAssetsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/attendance': {
+      id: '/_authenticated/attendance'
+      path: '/attendance'
+      fullPath: '/attendance'
+      preLoaderRoute: typeof AuthenticatedAttendanceRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/classes': {
+      id: '/_authenticated/classes'
+      path: '/classes'
+      fullPath: '/classes'
+      preLoaderRoute: typeof AuthenticatedClassesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/departments': {
+      id: '/_authenticated/departments'
+      path: '/departments'
+      fullPath: '/departments'
+      preLoaderRoute: typeof AuthenticatedDepartmentsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/development': {
+      id: '/_authenticated/development'
+      path: '/development'
+      fullPath: '/development'
+      preLoaderRoute: typeof AuthenticatedDevelopmentRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/events': {
+      id: '/_authenticated/events'
+      path: '/events'
+      fullPath: '/events'
+      preLoaderRoute: typeof AuthenticatedEventsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/finance': {
+      id: '/_authenticated/finance'
+      path: '/finance'
+      fullPath: '/finance'
+      preLoaderRoute: typeof AuthenticatedFinanceRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/mezmur': {
+      id: '/_authenticated/mezmur'
+      path: '/mezmur'
+      fullPath: '/mezmur'
+      preLoaderRoute: typeof AuthenticatedMezmurRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/notifications': {
+      id: '/_authenticated/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AuthenticatedNotificationsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/profile': {
+      id: '/_authenticated/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AuthenticatedProfileRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/reports': {
+      id: '/_authenticated/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof AuthenticatedReportsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/tasks': {
+      id: '/_authenticated/tasks'
+      path: '/tasks'
+      fullPath: '/tasks'
+      preLoaderRoute: typeof AuthenticatedTasksRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/system-admin/': {
+      id: '/system-admin/'
+      path: '/system-admin'
+      fullPath: '/system-admin/'
+      preLoaderRoute: typeof SystemAdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/system-admin/_console': {
+      id: '/system-admin/_console'
+      path: '/system-admin'
+      fullPath: '/system-admin'
+      preLoaderRoute: typeof SystemAdminConsoleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/system-admin/login': {
+      id: '/system-admin/login'
+      path: '/system-admin/login'
+      fullPath: '/system-admin/login'
+      preLoaderRoute: typeof SystemAdminLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$schoolSlug/_authed/admin': {
+      id: '/$schoolSlug/_authed/admin'
+      path: '/admin'
+      fullPath: '/$schoolSlug/admin'
+      preLoaderRoute: typeof SchoolSlugAuthedAdminRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/$schoolSlug/_authed/announcements': {
+      id: '/$schoolSlug/_authed/announcements'
+      path: '/announcements'
+      fullPath: '/$schoolSlug/announcements'
+      preLoaderRoute: typeof SchoolSlugAuthedAnnouncementsRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/$schoolSlug/_authed/assets': {
+      id: '/$schoolSlug/_authed/assets'
+      path: '/assets'
+      fullPath: '/$schoolSlug/assets'
+      preLoaderRoute: typeof SchoolSlugAuthedAssetsRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/$schoolSlug/_authed/attendance': {
+      id: '/$schoolSlug/_authed/attendance'
+      path: '/attendance'
+      fullPath: '/$schoolSlug/attendance'
+      preLoaderRoute: typeof SchoolSlugAuthedAttendanceRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/$schoolSlug/_authed/classes': {
+      id: '/$schoolSlug/_authed/classes'
+      path: '/classes'
+      fullPath: '/$schoolSlug/classes'
+      preLoaderRoute: typeof SchoolSlugAuthedClassesRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/$schoolSlug/_authed/dashboard': {
+      id: '/$schoolSlug/_authed/dashboard'
+      path: '/dashboard'
+      fullPath: '/$schoolSlug/dashboard'
+      preLoaderRoute: typeof SchoolSlugAuthedDashboardRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/$schoolSlug/_authed/departments': {
+      id: '/$schoolSlug/_authed/departments'
+      path: '/departments'
+      fullPath: '/$schoolSlug/departments'
+      preLoaderRoute: typeof SchoolSlugAuthedDepartmentsRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/$schoolSlug/_authed/development': {
+      id: '/$schoolSlug/_authed/development'
+      path: '/development'
+      fullPath: '/$schoolSlug/development'
+      preLoaderRoute: typeof SchoolSlugAuthedDevelopmentRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/$schoolSlug/_authed/events': {
+      id: '/$schoolSlug/_authed/events'
+      path: '/events'
+      fullPath: '/$schoolSlug/events'
+      preLoaderRoute: typeof SchoolSlugAuthedEventsRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/$schoolSlug/_authed/finance': {
+      id: '/$schoolSlug/_authed/finance'
+      path: '/finance'
+      fullPath: '/$schoolSlug/finance'
+      preLoaderRoute: typeof SchoolSlugAuthedFinanceRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/$schoolSlug/_authed/mezmur': {
+      id: '/$schoolSlug/_authed/mezmur'
+      path: '/mezmur'
+      fullPath: '/$schoolSlug/mezmur'
+      preLoaderRoute: typeof SchoolSlugAuthedMezmurRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/$schoolSlug/_authed/notifications': {
+      id: '/$schoolSlug/_authed/notifications'
+      path: '/notifications'
+      fullPath: '/$schoolSlug/notifications'
+      preLoaderRoute: typeof SchoolSlugAuthedNotificationsRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/$schoolSlug/_authed/profile': {
+      id: '/$schoolSlug/_authed/profile'
+      path: '/profile'
+      fullPath: '/$schoolSlug/profile'
+      preLoaderRoute: typeof SchoolSlugAuthedProfileRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/$schoolSlug/_authed/reports': {
+      id: '/$schoolSlug/_authed/reports'
+      path: '/reports'
+      fullPath: '/$schoolSlug/reports'
+      preLoaderRoute: typeof SchoolSlugAuthedReportsRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/$schoolSlug/_authed/tasks': {
+      id: '/$schoolSlug/_authed/tasks'
+      path: '/tasks'
+      fullPath: '/$schoolSlug/tasks'
+      preLoaderRoute: typeof SchoolSlugAuthedTasksRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/_authenticated/students/': {
+      id: '/_authenticated/students/'
+      path: '/students'
+      fullPath: '/students/'
+      preLoaderRoute: typeof AuthenticatedStudentsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/students/$id': {
+      id: '/_authenticated/students/$id'
+      path: '/students/$id'
+      fullPath: '/students/$id'
+      preLoaderRoute: typeof AuthenticatedStudentsIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/system-admin/_console/dashboard': {
+      id: '/system-admin/_console/dashboard'
+      path: '/dashboard'
+      fullPath: '/system-admin/dashboard'
+      preLoaderRoute: typeof SystemAdminConsoleDashboardRouteImport
+      parentRoute: typeof SystemAdminConsoleRoute
+    }
+    '/system-admin/_console/schools': {
+      id: '/system-admin/_console/schools'
+      path: '/schools'
+      fullPath: '/system-admin/schools'
+      preLoaderRoute: typeof SystemAdminConsoleSchoolsRouteImport
+      parentRoute: typeof SystemAdminConsoleRoute
+    }
+    '/$schoolSlug/_authed/students/': {
+      id: '/$schoolSlug/_authed/students/'
+      path: '/students'
+      fullPath: '/$schoolSlug/students/'
+      preLoaderRoute: typeof SchoolSlugAuthedStudentsIndexRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/$schoolSlug/_authed/students/$id': {
+      id: '/$schoolSlug/_authed/students/$id'
+      path: '/students/$id'
+      fullPath: '/$schoolSlug/students/$id'
+      preLoaderRoute: typeof SchoolSlugAuthedStudentsIdRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
   }
 }
 
+interface SchoolSlugAuthedRouteChildren {
+  SchoolSlugAuthedAdminRoute: typeof SchoolSlugAuthedAdminRoute
+  SchoolSlugAuthedAnnouncementsRoute: typeof SchoolSlugAuthedAnnouncementsRoute
+  SchoolSlugAuthedAssetsRoute: typeof SchoolSlugAuthedAssetsRoute
+  SchoolSlugAuthedAttendanceRoute: typeof SchoolSlugAuthedAttendanceRoute
+  SchoolSlugAuthedClassesRoute: typeof SchoolSlugAuthedClassesRoute
+  SchoolSlugAuthedDashboardRoute: typeof SchoolSlugAuthedDashboardRoute
+  SchoolSlugAuthedDepartmentsRoute: typeof SchoolSlugAuthedDepartmentsRoute
+  SchoolSlugAuthedDevelopmentRoute: typeof SchoolSlugAuthedDevelopmentRoute
+  SchoolSlugAuthedEventsRoute: typeof SchoolSlugAuthedEventsRoute
+  SchoolSlugAuthedFinanceRoute: typeof SchoolSlugAuthedFinanceRoute
+  SchoolSlugAuthedMezmurRoute: typeof SchoolSlugAuthedMezmurRoute
+  SchoolSlugAuthedNotificationsRoute: typeof SchoolSlugAuthedNotificationsRoute
+  SchoolSlugAuthedProfileRoute: typeof SchoolSlugAuthedProfileRoute
+  SchoolSlugAuthedReportsRoute: typeof SchoolSlugAuthedReportsRoute
+  SchoolSlugAuthedTasksRoute: typeof SchoolSlugAuthedTasksRoute
+  SchoolSlugAuthedStudentsIdRoute: typeof SchoolSlugAuthedStudentsIdRoute
+  SchoolSlugAuthedStudentsIndexRoute: typeof SchoolSlugAuthedStudentsIndexRoute
+}
+
+const SchoolSlugAuthedRouteChildren: SchoolSlugAuthedRouteChildren = {
+  SchoolSlugAuthedAdminRoute: SchoolSlugAuthedAdminRoute,
+  SchoolSlugAuthedAnnouncementsRoute: SchoolSlugAuthedAnnouncementsRoute,
+  SchoolSlugAuthedAssetsRoute: SchoolSlugAuthedAssetsRoute,
+  SchoolSlugAuthedAttendanceRoute: SchoolSlugAuthedAttendanceRoute,
+  SchoolSlugAuthedClassesRoute: SchoolSlugAuthedClassesRoute,
+  SchoolSlugAuthedDashboardRoute: SchoolSlugAuthedDashboardRoute,
+  SchoolSlugAuthedDepartmentsRoute: SchoolSlugAuthedDepartmentsRoute,
+  SchoolSlugAuthedDevelopmentRoute: SchoolSlugAuthedDevelopmentRoute,
+  SchoolSlugAuthedEventsRoute: SchoolSlugAuthedEventsRoute,
+  SchoolSlugAuthedFinanceRoute: SchoolSlugAuthedFinanceRoute,
+  SchoolSlugAuthedMezmurRoute: SchoolSlugAuthedMezmurRoute,
+  SchoolSlugAuthedNotificationsRoute: SchoolSlugAuthedNotificationsRoute,
+  SchoolSlugAuthedProfileRoute: SchoolSlugAuthedProfileRoute,
+  SchoolSlugAuthedReportsRoute: SchoolSlugAuthedReportsRoute,
+  SchoolSlugAuthedTasksRoute: SchoolSlugAuthedTasksRoute,
+  SchoolSlugAuthedStudentsIdRoute: SchoolSlugAuthedStudentsIdRoute,
+  SchoolSlugAuthedStudentsIndexRoute: SchoolSlugAuthedStudentsIndexRoute,
+}
+
+const SchoolSlugAuthedRouteWithChildren =
+  SchoolSlugAuthedRoute._addFileChildren(SchoolSlugAuthedRouteChildren)
+
+interface SchoolSlugRouteChildren {
+  SchoolSlugAuthedRoute: typeof SchoolSlugAuthedRouteWithChildren
+  SchoolSlugLoginRoute: typeof SchoolSlugLoginRoute
+  SchoolSlugIndexRoute: typeof SchoolSlugIndexRoute
+}
+
+const SchoolSlugRouteChildren: SchoolSlugRouteChildren = {
+  SchoolSlugAuthedRoute: SchoolSlugAuthedRouteWithChildren,
+  SchoolSlugLoginRoute: SchoolSlugLoginRoute,
+  SchoolSlugIndexRoute: SchoolSlugIndexRoute,
+}
+
+const SchoolSlugRouteWithChildren = SchoolSlugRoute._addFileChildren(
+  SchoolSlugRouteChildren,
+)
+
+interface AuthenticatedRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedAnnouncementsRoute: typeof AuthenticatedAnnouncementsRoute
+  AuthenticatedAssetsRoute: typeof AuthenticatedAssetsRoute
+  AuthenticatedAttendanceRoute: typeof AuthenticatedAttendanceRoute
+  AuthenticatedClassesRoute: typeof AuthenticatedClassesRoute
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedDepartmentsRoute: typeof AuthenticatedDepartmentsRoute
+  AuthenticatedDevelopmentRoute: typeof AuthenticatedDevelopmentRoute
+  AuthenticatedEventsRoute: typeof AuthenticatedEventsRoute
+  AuthenticatedFinanceRoute: typeof AuthenticatedFinanceRoute
+  AuthenticatedMezmurRoute: typeof AuthenticatedMezmurRoute
+  AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
+  AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
+  AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
+  AuthenticatedTasksRoute: typeof AuthenticatedTasksRoute
+  AuthenticatedStudentsIdRoute: typeof AuthenticatedStudentsIdRoute
+  AuthenticatedStudentsIndexRoute: typeof AuthenticatedStudentsIndexRoute
+}
+
+const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedAnnouncementsRoute: AuthenticatedAnnouncementsRoute,
+  AuthenticatedAssetsRoute: AuthenticatedAssetsRoute,
+  AuthenticatedAttendanceRoute: AuthenticatedAttendanceRoute,
+  AuthenticatedClassesRoute: AuthenticatedClassesRoute,
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedDepartmentsRoute: AuthenticatedDepartmentsRoute,
+  AuthenticatedDevelopmentRoute: AuthenticatedDevelopmentRoute,
+  AuthenticatedEventsRoute: AuthenticatedEventsRoute,
+  AuthenticatedFinanceRoute: AuthenticatedFinanceRoute,
+  AuthenticatedMezmurRoute: AuthenticatedMezmurRoute,
+  AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
+  AuthenticatedProfileRoute: AuthenticatedProfileRoute,
+  AuthenticatedReportsRoute: AuthenticatedReportsRoute,
+  AuthenticatedTasksRoute: AuthenticatedTasksRoute,
+  AuthenticatedStudentsIdRoute: AuthenticatedStudentsIdRoute,
+  AuthenticatedStudentsIndexRoute: AuthenticatedStudentsIndexRoute,
+}
+
+const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
+  AuthenticatedRouteChildren,
+)
+
+interface SystemAdminConsoleRouteChildren {
+  SystemAdminConsoleDashboardRoute: typeof SystemAdminConsoleDashboardRoute
+  SystemAdminConsoleSchoolsRoute: typeof SystemAdminConsoleSchoolsRoute
+}
+
+const SystemAdminConsoleRouteChildren: SystemAdminConsoleRouteChildren = {
+  SystemAdminConsoleDashboardRoute: SystemAdminConsoleDashboardRoute,
+  SystemAdminConsoleSchoolsRoute: SystemAdminConsoleSchoolsRoute,
+}
+
+const SystemAdminConsoleRouteWithChildren =
+  SystemAdminConsoleRoute._addFileChildren(SystemAdminConsoleRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SchoolSlugRoute: SchoolSlugRouteWithChildren,
+  AuthenticatedRoute: AuthenticatedRouteWithChildren,
+  LoginRoute: LoginRoute,
+  SystemAdminConsoleRoute: SystemAdminConsoleRouteWithChildren,
+  SystemAdminLoginRoute: SystemAdminLoginRoute,
+  SystemAdminIndexRoute: SystemAdminIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
