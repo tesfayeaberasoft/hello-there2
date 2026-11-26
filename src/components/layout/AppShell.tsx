@@ -3,7 +3,8 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronsLeft, ChevronsRight, CloudOff, LayoutGrid, LogOut, RefreshCw, X } from "lucide-react";
 import { Drawer as Vaul } from "vaul";
 import { toast } from "sonner";
-import { Logo, LogoMark } from "@/components/brand/Logo";
+import { Logo } from "@/components/brand/Logo";
+import { SchoolLogo } from "@/components/brand/SchoolLogo";
 import { NotificationBell } from "./NotificationBell";
 import { SyncDrawer } from "./SyncDrawer";
 import { UserMenu, useAskLogout } from "./UserMenu";
@@ -166,6 +167,7 @@ function MoreSheet({ open, onOpenChange, items }: { open: boolean; onOpenChange:
 
 export function AppShell({ children }: { children: ReactNode }) {
   const brand = useBranding();
+  const school = useTenantContext()?.school;
   const scope = useScopedPath();
   const user = useCurrentUser();
   const online = useOnline();
@@ -211,8 +213,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       >
         <div className={cn("flex h-16 shrink-0 items-center justify-center border-b border-sidebar-border px-0", !collapsed && "lg:justify-start lg:px-4")}>
-          <LogoMark className={cn(!collapsed && "lg:hidden")} />
-          {!collapsed && <Logo light className="hidden lg:flex" title={brand.name} subtitle={brand.location || t.tenant.schoolLabel} />}
+          <SchoolLogo schoolId={school?.id ?? ""} reference={school?.logo_url ?? ""} className={cn(!collapsed && "lg:hidden")} />
+          {!collapsed && <Logo light className="hidden lg:flex" title={brand.name} subtitle={brand.location || t.tenant.schoolLabel} mark={<SchoolLogo schoolId={school?.id ?? ""} reference={school?.logo_url ?? ""} />} />}
         </div>
         <div className="flex-1 overflow-y-auto px-3 py-4 no-scrollbar">
           <SidebarLinks items={items} collapsed={collapsed} />
@@ -268,12 +270,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Top app bar (obsidian) */}
         <header className="sticky top-0 z-20 flex h-14 items-center gap-1.5 border-b border-sidebar-border bg-navy-deep/95 px-2 text-navy-foreground backdrop-blur sm:gap-2 sm:px-4 md:h-16 md:px-5">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <Link to={scope("/dashboard") as NavItem["to"]} className="shrink-0 md:hidden" aria-label={t.nav.dashboard}>
-              <LogoMark className="h-9 w-9" />
+            <Link to={scope("/dashboard") as NavItem["to"]} className="shrink-0" aria-label={t.nav.dashboard}>
+              <SchoolLogo schoolId={school?.id ?? ""} reference={school?.logo_url ?? ""} className="h-9 w-9" />
             </Link>
             <div className="min-w-0">
               <p className="truncate font-display text-base font-bold leading-tight text-navy-foreground md:text-lg">{current?.label ?? t.appShort}</p>
-              <p className="hidden truncate text-xs text-navy-foreground/55 sm:block">{brand.location ? `${brand.name} — ${brand.location}` : brand.name}</p>
+              <p className="truncate text-xs text-navy-foreground/55">{brand.location ? `${brand.name} — ${brand.location}` : brand.name}</p>
             </div>
           </div>
           <OnlinePill onClick={() => setSyncOpen(true)} />

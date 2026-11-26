@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field } from "@/components/common/Field";
-import { LogoMark } from "@/components/brand/Logo";
+import { SchoolLogo } from "@/components/brand/SchoolLogo";
+import { useBrandingImage } from "@/hooks/use-branding-image";
 import { api } from "@/services/api";
 import { useAuth } from "@/stores/auth";
 import { useDb } from "@/stores/db";
@@ -37,9 +38,15 @@ interface LoginFormProps {
   location?: string;
   slug?: string;
   suspended?: boolean;
+  schoolId?: string;
+  logoUrl?: string;
+  loginBgUrl?: string;
 }
 
-export function LoginForm({ schoolName = SCHOOL_NAME, location, slug, suspended = false }: LoginFormProps) {
+export function LoginForm({ schoolName = SCHOOL_NAME, location, slug, suspended = false, schoolId = "", logoUrl = "", loginBgUrl = "" }: LoginFormProps) {
+  const background = useBrandingImage(schoolId, "login_bg_url", loginBgUrl);
+  const [failedBackground, setFailedBackground] = useState("");
+  const customBackground = !!background && failedBackground !== background;
   const navigate = useNavigate();
   const setSession = useAuth((s) => s.setSession);
   const userId = useAuth((s) => s.userId);
@@ -121,42 +128,39 @@ export function LoginForm({ schoolName = SCHOOL_NAME, location, slug, suspended 
   };
 
   return (
-    <div className="login-page grid min-h-svh max-w-full grid-cols-1 overflow-x-hidden lg:grid-cols-[55fr_45fr]">
-      <section className="login-church relative isolate flex overflow-hidden bg-[#0B0D11] text-white">
-        <div
-          role="img"
-          aria-label={t.login.churchPhotoAlt}
-          className="login-church-photo pointer-events-none absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: "url(/church-fallback.jpg)" }}
+    <div className={cn("login-page grid min-h-svh max-w-full grid-cols-1 overflow-x-hidden lg:grid-cols-[55fr_45fr]", customBackground && "login-custom") }>
+      <section className="login-church relative isolate flex overflow-hidden bg-navy-deep text-navy-foreground">
+        <img
+          src={customBackground ? background : "/church-fallback.jpg"}
+          alt={customBackground ? t.tenant.background : t.login.churchPhotoAlt}
+          onError={() => setFailedBackground(background)}
+          className="login-church-photo pointer-events-none absolute inset-0 h-full w-full object-cover"
         />
         <div className="login-photo-shade pointer-events-none absolute inset-0" />
         <div className="login-photo-vignette pointer-events-none absolute inset-0" />
         <div className="login-brand relative z-[1] flex w-full flex-col justify-between gap-5 px-5 py-5 sm:px-8 sm:py-7 lg:justify-center lg:px-12 lg:py-10">
           <div className="login-hero-stack flex min-h-0 flex-1 flex-col justify-between lg:my-auto lg:flex-none lg:items-center lg:justify-center lg:gap-7 lg:text-center">
             <div className="flex items-center justify-center gap-3 text-center sm:justify-start sm:text-left lg:flex-col lg:justify-center lg:gap-4 lg:text-center">
-              <LogoMark className="h-11 w-11 shrink-0 sm:h-14 sm:w-14 lg:h-20 lg:w-20 lg:drop-shadow-[0_0_18px_rgba(249,115,22,0.45)] xl:h-24 xl:w-24 xl:drop-shadow-[0_0_24px_rgba(249,115,22,0.5)]" />
+              <SchoolLogo schoolId={schoolId} reference={logoUrl} className="h-14 w-14 shrink-0 sm:h-16 sm:w-16 lg:h-20 lg:w-20 xl:h-24 xl:w-24" />
               <div className="min-w-0">
-                <h1 className="font-display text-sm font-bold leading-relaxed text-white sm:text-lg lg:text-3xl lg:font-extrabold lg:tracking-tight lg:drop-shadow-md xl:text-4xl">{schoolName}</h1>
+                <h1 className="font-display text-sm font-bold leading-relaxed text-navy-foreground sm:text-lg lg:text-3xl lg:font-extrabold lg:drop-shadow-md xl:text-4xl">{schoolName}</h1>
                 {location && (
-                  <p className="mt-0.5 text-xs font-medium text-white/85 sm:text-sm lg:text-base">{location}</p>
+                  <p className="mt-0.5 text-xs font-medium text-navy-foreground/85 sm:text-sm lg:text-base">{location}</p>
                 )}
-                <p className="text-[11px] leading-relaxed text-white/75 sm:text-sm lg:text-lg lg:font-bold lg:text-orange-300 xl:text-xl">{t.login.systemTitle}</p>
+                <p className="text-[11px] leading-relaxed text-navy-foreground/75 sm:text-sm lg:text-lg lg:font-bold lg:text-gold xl:text-xl">{t.login.systemTitle}</p>
               </div>
             </div>
             <div className="login-hero-footer text-center sm:text-left lg:text-center">
-              <div className="mx-auto mb-3 h-1 w-12 rounded-full bg-[#F97316] sm:mx-0 lg:mx-auto lg:mb-5 lg:h-1.5 lg:w-20 lg:bg-orange-500 lg:shadow-[0_0_18px_rgba(249,115,22,0.65)]" />
-              <p className="font-display text-base font-bold leading-snug text-white sm:text-xl lg:text-xl lg:font-bold lg:drop-shadow lg:whitespace-nowrap xl:text-2xl">
-                <span className="block lg:inline">እምነት፣ ዕውቀትና</span>{" "}
-                <span className="block lg:ml-1 lg:inline">አገልግሎት በአንድ ቦታ</span>
-              </p>
-              <p className="login-hero-copyright mt-2 text-[10px] leading-relaxed text-white/65 sm:text-xs lg:absolute lg:bottom-0 lg:left-0 lg:mt-auto lg:w-full lg:pb-4 lg:text-center lg:text-sm lg:font-semibold lg:text-white/85">© {schoolName}</p>
+              <div className="mx-auto mb-3 h-1 w-12 rounded-full bg-brand sm:mx-0 lg:mx-auto lg:mb-5 lg:h-1.5 lg:w-20" />
+              <p className="font-display text-base font-bold leading-snug text-navy-foreground sm:text-xl lg:drop-shadow xl:text-2xl">{t.login.tagline}</p>
+              <p className="login-hero-copyright mt-2 text-[10px] leading-relaxed text-navy-foreground/65 sm:text-xs lg:absolute lg:bottom-0 lg:left-0 lg:mt-auto lg:w-full lg:pb-4 lg:text-center lg:text-sm lg:font-semibold lg:text-navy-foreground/85">© {schoolName}</p>
             </div>
           </div>
         </div>
       </section>
 
       <section className="login-controls relative z-10 flex min-w-0 max-w-full items-start justify-center px-4 py-7 sm:px-6 lg:min-h-svh lg:items-center lg:px-10 lg:py-12">
-        <div className="login-form w-full min-w-0 max-w-md rounded-lg border border-black/10 bg-white p-5 shadow-lift sm:p-8">
+        <div className="login-form w-full min-w-0 max-w-md rounded-lg border border-border bg-card p-5 text-card-foreground shadow-lift sm:p-8">
           <h2 className="text-2xl font-bold">{t.login.title}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{t.login.subtitle}</p>
 

@@ -55,7 +55,7 @@ interface TenantState {
   activeSlug: string | null;
   setActiveSlug: (slug: string | null) => void;
   getSchool: (slug: string) => School | undefined;
-  registerSchool: (data: Omit<School, "id" | "createdAt">) => School;
+  registerSchool: (data: Omit<School, "id" | "createdAt"> & { id?: string }) => School;
   updateSchool: (id: string, patch: Partial<Omit<School, "id">>) => void;
   setStatus: (id: string, status: SchoolStatus) => void;
   /** Clears active tenant — called on sign-out or school switch. */

@@ -9,6 +9,9 @@ export interface School {
   email: string;
   status: SchoolStatus;
   managerUserId?: string;
+  /** HTTPS storage URL or school-owned IndexedDB image reference. Empty string clears branding. */
+  logo_url?: string;
+  login_bg_url?: string;
   createdAt: string;
 }
 

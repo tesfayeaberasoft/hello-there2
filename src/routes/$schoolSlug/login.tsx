@@ -17,7 +17,7 @@ export const Route = createFileRoute("/$schoolSlug/login")({
   component: TenantLoginPage,
 });
 
-function TenantLoginPage() {
+export function TenantLoginPage() {
   const { schoolSlug } = Route.useParams();
   const school = useTenantContext()?.school;
 
@@ -38,6 +38,9 @@ function TenantLoginPage() {
       location={school.location}
       slug={school.slug}
       suspended={school.status === "suspended"}
+      schoolId={school.id}
+      logoUrl={school.logo_url ?? ""}
+      loginBgUrl={school.login_bg_url ?? ""}
     />
   );
 }

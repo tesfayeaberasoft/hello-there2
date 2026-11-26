@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 
 /** SSMS mark: a cross rising from an open book inside a navy seal with a gold halo. */
 export function LogoMark({ className }: { className?: string }) {
@@ -38,10 +39,10 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-export function Logo({ className, light = false, title, subtitle }: { className?: string; light?: boolean; title?: string; subtitle?: string }) {
+export function Logo({ className, light = false, title, subtitle, mark }: { className?: string; light?: boolean; title?: string; subtitle?: string; mark?: ReactNode }) {
   return (
     <div className={cn("flex items-center gap-2.5", className)}>
-      <LogoMark />
+      {mark ?? <LogoMark />}
       <div className="min-w-0 leading-tight">
         <div className={cn("truncate font-display text-base font-bold", light ? "text-navy-foreground" : "text-navy")}>
           {title ?? "ቅዱስ ሚካአል"}

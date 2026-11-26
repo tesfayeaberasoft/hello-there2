@@ -13,6 +13,8 @@ import { suggestSlug, validateManager, validateSchool, type SchoolInput } from "
 import { generateTempPassword } from "@/lib/rules/accounts";
 import type { School } from "@/types/tenant";
 import { t } from "@/i18n";
+import { BrandingImageInput } from "@/components/tenant/BrandingImageInput";
+import { saveBrandingImage, removeBrandingImage } from "@/lib/branding-images";
 
 export const Route = createFileRoute("/system-admin/_console/schools")({
   head: () => ({
@@ -127,6 +129,11 @@ function SchoolForm({ school, onClose }: { school?: School | undefined; onClose:
   const schools = useTenant((x) => x.schools);
   const registerSchool = useTenant((x) => x.registerSchool);
   const updateSchool = useTenant((x) => x.updateSchool);
+  const [schoolId] = useState(() => school?.id ?? `school-${crypto.randomUUID()}`);
+  const [images, setImages] = useState({ logo_url: school?.logo_url ?? "", login_bg_url: school?.login_bg_url ?? "" });
+  const [imageBusy, setImageBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [v, setV] = useState<SchoolInput>({
     schoolName: school?.schoolName ?? "", slug: school?.slug ?? "", location: school?.location ?? "",
     phone: school?.phone ?? "", email: school?.email ?? "",
@@ -135,19 +142,35 @@ function SchoolForm({ school, onClose }: { school?: School | undefined; onClose:
   const set = (k: keyof SchoolInput) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setV((p) => ({ ...p, [k]: k === "slug" ? e.target.value.toLowerCase() : e.target.value }));
 
-  const save = () => {
+  const save = async () => {
+    if (saving || imageBusy) return;
     const e = validateSchool(v, schools, school?.id);
     setErrors(e as Record<string, string>);
     if (Object.keys(e).length) return;
     const data = { ...v, schoolName: v.schoolName.trim(), slug: v.slug.trim(), location: v.location.trim(), phone: v.phone.trim(), email: v.email.trim() };
-    if (school) { updateSchool(school.id, data); toast.success(s.schoolSaved); }
-    else { registerSchool({ ...data, status: "active" }); toast.success(s.schoolRegistered); }
-    onClose();
+    setSaving(true); setSaveError("");
+    const saved: typeof images = { ...images };
+    try {
+      saved.logo_url = await saveBrandingImage(schoolId, "logo_url", images.logo_url);
+      saved.login_bg_url = await saveBrandingImage(schoolId, "login_bg_url", images.login_bg_url);
+      if (school) { updateSchool(school.id, { ...data, ...saved }); toast.success(s.schoolSaved); }
+      else { registerSchool({ ...data, ...saved, id: schoolId, status: "active" }); toast.success(s.schoolRegistered); }
+      for (const kind of ["logo_url", "login_bg_url"] as const) {
+        const previous = school?.[kind];
+        if (previous && previous !== saved[kind]) void removeBrandingImage(schoolId, kind, previous).catch(() => {});
+      }
+      onClose();
+    } catch {
+      for (const kind of ["logo_url", "login_bg_url"] as const) {
+        if (saved[kind] !== images[kind]) void removeBrandingImage(schoolId, kind, saved[kind]).catch(() => {});
+      }
+      setSaveError(t.tenant.brandingSaveFailed);
+    } finally { setSaving(false); }
   };
 
   const slugErr = errors["slug"] === "format" ? s.errors["slugFormat"] : err(errors["slug"]);
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && !saving && !imageBusy && onClose()}>
       <DialogContent>
         <DialogHeader><DialogTitle>{school ? s.editSchool : s.registerSchool}</DialogTitle></DialogHeader>
         <div className="space-y-3">
@@ -163,10 +186,12 @@ function SchoolForm({ school, onClose }: { school?: School | undefined; onClose:
           <Field label={s.location} htmlFor="sc-loc" error={err(errors["location"])}><Input id="sc-loc" value={v.location} onChange={set("location")} /></Field>
           <Field label={s.phone} htmlFor="sc-phone" error={err(errors["phone"])}><Input id="sc-phone" value={v.phone} onChange={set("phone")} /></Field>
           <Field label={s.email} htmlFor="sc-email" optional error={err(errors["email"])}><Input id="sc-email" type="email" value={v.email} onChange={set("email")} /></Field>
+          {(["logo_url", "login_bg_url"] as const).map((kind) => <BrandingImageInput key={kind} schoolId={schoolId} kind={kind} value={images[kind]} disabled={saving || imageBusy} onBusy={setImageBusy} onChange={(value) => setImages((previous) => ({ ...previous, [kind]: value }))} />)}
+          {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
         </div>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose}>{s.cancel}</Button>
-          <Button onClick={save}>{s.save}</Button>
+          <Button variant="outline" disabled={saving || imageBusy} onClick={onClose}>{s.cancel}</Button>
+          <Button disabled={saving || imageBusy} onClick={() => void save()}>{saving ? t.labels.loading : s.save}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
