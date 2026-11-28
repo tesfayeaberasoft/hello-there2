@@ -3,6 +3,20 @@ import { DEFAULT_TENANT_SLUG } from "./tenant-data";
 
 const NON_TENANT_SEGMENTS = new Set([...RESERVED_SLUGS, "announcements", "development"]);
 
+export type SchoolHome = "/$schoolSlug/dashboard" | "/$schoolSlug/membership" | "/$schoolSlug/education";
+/** Department heads land on their own department page after sign-in; everyone else on the dashboard. */
+export function homeRouteForRole(role: string | undefined): SchoolHome {
+  if (role === "membership_head") return "/$schoolSlug/membership";
+  if (role === "education_head") return "/$schoolSlug/education";
+  return "/$schoolSlug/dashboard";
+}
+
+/** Concrete post-sign-in URL for a role in one school (or the legacy root dashboard). */
+export function homePathForRole(role: string | undefined, schoolSlug: string | undefined): string {
+  if (!schoolSlug) return "/dashboard";
+  return homeRouteForRole(role).replace("$schoolSlug", schoolSlug);
+}
+
 /** A school session must have both credentials and belong to the requested school. */
 export function schoolEntryRoute(
   schoolSlug: string,
@@ -50,8 +64,10 @@ const LEGACY_STATIC_SUBPATHS = {
   "/dashboard": "/$schoolSlug/dashboard",
   "/departments": "/$schoolSlug/departments",
   "/development": "/$schoolSlug/development",
+  "/education": "/$schoolSlug/education",
   "/events": "/$schoolSlug/events",
   "/finance": "/$schoolSlug/finance",
+  "/membership": "/$schoolSlug/membership",
   "/mezmur": "/$schoolSlug/mezmur",
   "/notifications": "/$schoolSlug/notifications",
   "/profile": "/$schoolSlug/profile",

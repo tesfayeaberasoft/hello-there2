@@ -196,7 +196,7 @@ export function StudentProfile({ id, embedded = false }: { id: string; embedded?
   const showPassword = useCan("admin.users");
   const allowed = useCanViewStudent(id);
   const [draft, setDraft] = useState<NewStudent | null>(null);
-  const [status, setStatus] = useState<"active" | "inactive" | "graduated">("active");
+  const [status, setStatus] = useState<"active" | "inactive" | "transferred" | "graduated">("active");
   const st = db.students.find((x) => x.id === id);
   const active = db.academicYears.find((y) => y.status === "active");
   const classes = db.classes.filter((c) => c.academicYearId === active?.id || c.id === st?.classId);
@@ -251,6 +251,8 @@ export function StudentProfile({ id, embedded = false }: { id: string; embedded?
     [s.christianName, st.christianName],
     [s.gender, s[st.gender]],
     [s.class, db.classes.find((c) => c.id === st.classId)?.name],
+    [t.organization.division, db.divisions.find(d => d.id === st.division_id)?.name],
+    [t.organization.level, db.levels.find(l => l.id === st.level_id)?.name],
     [s.birthDate, <DateText key="b" iso={st.birthDate} />],
     [s.phone, st.phone],
     [s.address, st.address],

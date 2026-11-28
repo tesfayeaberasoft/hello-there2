@@ -18,6 +18,10 @@ export type Permission =
   | "finance.review_high"
   | "assets.view"
   | "assets.manage"
+  | "divisions.view"
+  | "divisions.manage"
+  | "arts.view"
+  | "arts.manage"
   | "departments.view"
   | "departments.manage"
   | "development.view"
@@ -32,6 +36,10 @@ export type Permission =
   | "announcements.create_all"
   | "announcements.create_department"
   | "reports.view"
+  | "membership.view"
+  | "membership.manage"
+  | "education.view"
+  | "education.manage"
   | "admin.users"
   | "admin.settings"
   | "admin.audit"
@@ -39,7 +47,7 @@ export type Permission =
 
 const ALL_VIEW: Permission[] = ["dashboard.view", "announcements.view", "events.view", "tasks.view"];
 
-export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
+const LEGACY_PERMISSIONS: Record<import("./rules/roles").LegacyRole, Permission[]> = {
   manager: [
     ...ALL_VIEW,
     "students.view",
@@ -55,12 +63,20 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "assets.view",
     "departments.view",
     "departments.manage",
+    "divisions.view",
+    "divisions.manage",
+    "classes.manage",
+    "arts.view",
     "development.view",
     "mezmur.view",
     "events.manage",
     "tasks.manage",
     "announcements.create_all",
     "reports.view",
+    "membership.view",
+    "membership.manage",
+    "education.view",
+    "education.manage",
     // System administration (merged from the former System Administrator role)
     "admin.users",
     "admin.settings",
@@ -76,7 +92,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "reports.view",
   ],
   asset: [...ALL_VIEW, "assets.view", "assets.manage", "reports.view"],
-  teacher: [...ALL_VIEW, "students.view", "classes.view", "attendance.view", "attendance.record"],
+  teacher: [...ALL_VIEW, "students.view", "classes.view", "attendance.view", "attendance.record", "education.view"],
   development: [
     ...ALL_VIEW,
     "departments.view",
@@ -94,7 +110,23 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   student: [...ALL_VIEW, "attendance.view", "mezmur.view"],
 };
 
+/** UI permissions for the on-device prototype; platform authority is not a tenant role. */
+export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
+  ...LEGACY_PERMISSIONS,
+  system_admin: [],
+  school_manager: LEGACY_PERMISSIONS.manager,
+  membership_head: [...ALL_VIEW, "students.view", "students.register", "students.edit", "students.import", "departments.view", "announcements.create_department", "membership.view", "membership.manage", "attendance.view"],
+  education_head: [...ALL_VIEW, "students.view", "students.edit", "students.promote", "classes.view", "classes.manage", "divisions.view", "divisions.manage", "attendance.view", "attendance.record", "departments.view", "reports.view", "announcements.create_department", "education.view", "education.manage"],
+  communication_head: [...ALL_VIEW, "departments.view", "events.manage", "announcements.create_all", "announcements.create_department"],
+  secretary: [...ALL_VIEW, "departments.view", "reports.view", "tasks.manage", "announcements.create_all"],
+  finance_head: LEGACY_PERMISSIONS.finance,
+  asset_head: LEGACY_PERMISSIONS.asset,
+  mezmur_head: LEGACY_PERMISSIONS.mezmur,
+  arts_head: [...ALL_VIEW, "departments.view", "arts.view", "arts.manage", "announcements.create_department"],
+  department_member: [...ALL_VIEW, "departments.view"],
+};
+
 export function can(role: Role | undefined, perm: Permission): boolean {
   if (!role) return false;
-  return ROLE_PERMISSIONS[role].includes(perm);
+  return ROLE_PERMISSIONS[role]?.includes(perm) ?? false;
 }

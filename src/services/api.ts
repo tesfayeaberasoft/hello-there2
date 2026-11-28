@@ -11,7 +11,7 @@ import { usePlatform } from "@/stores/platform";
 import { useTenant } from "@/stores/tenant";
 import { apiRequest, usingMockApi as clientUsingMockApi } from "@/services/apiClient";
 import { managerToUser } from "@/lib/rules/schools";
-import { checkTenantLogin } from "@/lib/rules/login";
+import { checkTenantLogin, findAssignedManager } from "@/lib/rules/login";
 import { DEMO_PASSWORD } from "@/data/mock";
 import { t } from "@/i18n";
 import { uuid } from "@/lib/format";
@@ -84,11 +84,13 @@ route("POST", "/auth/login", (_, body) => {
     const school = useTenant.getState().getSchool(schoolSlug);
     if (!school) return errR(t.tenant.schoolNotFound, 404);
     if (school.status === "suspended") return errR(t.tenant.suspendedBody, 403);
-    const assignedMgr = usePlatform.getState().managers.find((m) => m.schoolId === school.id);
-    if (assignedMgr && assignedMgr.username.trim().toLowerCase() === key) {
-      if (password !== assignedMgr.password) return errR(t.login.invalid, 401);
-      return okR<LoginResponse>({ token: `mgr.${uuid()}`, user: managerToUser(assignedMgr) });
+    const managers = usePlatform.getState().managers;
+    const matchedMgr = findAssignedManager(managers, school, username);
+    if (matchedMgr) {
+      if (password.trim() !== (matchedMgr.password ?? "").trim()) return errR(t.login.invalid, 401);
+      return okR<LoginResponse>({ token: `mgr.${uuid()}`, user: { ...managerToUser(matchedMgr), schoolSlug: school.slug } });
     }
+    const assignedMgr = managers.find((m) => m.schoolId === school.id);
     // Ensure we validate only against this tenant's own user list, never Baja's or another school's.
     if (useDb.getState().tenantSlug !== school.slug) {
       useDb.getState().activateTenant(school, assignedMgr ? managerToUser(assignedMgr) : undefined);
@@ -96,8 +98,10 @@ route("POST", "/auth/login", (_, body) => {
   }
   const db = useDb.getState();
   const school = schoolSlug ? useTenant.getState().getSchool(schoolSlug) : undefined;
+  // Platform-assigned managers are verified only by their canonical account above, so a stale school-side copy can't sign in.
+  const platformIds = school ? new Set(usePlatform.getState().managers.filter((m) => m.schoolId === school.id).map((m) => m.id)) : new Set<string>();
   const res = checkTenantLogin({
-    users: db.users,
+    users: db.users.filter((u) => !platformIds.has(u.id)),
     students: db.students,
     username,
     password,

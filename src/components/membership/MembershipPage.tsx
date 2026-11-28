@@ -1,0 +1,241 @@
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { AlertTriangle, Contact, KeyRound, UserCheck, Pencil, Users, UsersRound, ArrowRightLeft, Plus } from "lucide-react";
+import { useDb, type NewStudent } from "@/stores/db";
+import { useCan } from "@/hooks/use-session";
+import { PageHeader } from "@/components/common/PageHeader";
+import { StatCard } from "@/components/common/StatCard";
+import { StatusBadge } from "@/components/common/StatusBadge";
+import { RequirePerm } from "@/components/common/RequirePerm";
+import { SearchInput } from "@/components/common/SearchInput";
+import { Fab } from "@/components/common/Fab";
+import { Button } from "@/components/ui/button";
+import { Editor, Pick, Records, TabPills, Text, selectClass } from "@/components/finance/ModuleUi";
+import { StudentFields, newStudent, validStudent, CopyUsername } from "@/components/students/StudentProfile";
+import { Field } from "@/components/common/Field";
+import { followUpReasons, hasLoginAccount, membershipKpis, participationRate, studentAttendance } from "@/lib/rules/membership";
+import type { Student, StudentStatus } from "@/types/models";
+import { t } from "@/i18n";
+
+const m = t.phase2.membership;
+const c = t.phase2.common;
+const TABS = ["members", "followUp", "roles"] as const;
+type Tab = (typeof TABS)[number];
+const STATUSES: StudentStatus[] = ["active", "inactive", "transferred", "graduated"];
+const TONE = { active: "success", inactive: "muted", transferred: "info", graduated: "gold" } as const;
+
+export function MembershipPage() {
+  return <RequirePerm perm="membership.view"><Membership /></RequirePerm>;
+}
+
+function Membership() {
+  const students = useDb((s) => s.students);
+  const sessions = useDb((s) => s.attendanceSessions);
+  const holders = useDb((s) => s.roleHolders);
+  const users = useDb((s) => s.users);
+  const classes = useDb((s) => s.classes);
+  const departments = useDb((s) => s.departments);
+  const manage = useCan("membership.manage");
+  const [tab, setTab] = useState<Tab>("members");
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState<"" | StudentStatus>("");
+  const [editing, setEditing] = useState<{ id?: string; value: NewStudent } | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
+  const [roleEdit, setRoleEdit] = useState<{ id?: string; studentId: string; departmentId: string; roleTitle: string; held: string; attended: string; since: string } | null>(null);
+
+  const kpis = useMemo(() => membershipKpis(students, sessions, holders), [students, sessions, holders]);
+  const className = (id: string) => classes.find((x) => x.id === id)?.name ?? "—";
+  const nameOf = (id: string) => students.find((x) => x.id === id)?.fullName ?? "—";
+
+  const members = students.filter((s) => (!status || s.status === status) && (!q.trim() || `${s.fullName} ${s.code} ${s.christianName}`.toLowerCase().includes(q.trim().toLowerCase())));
+  const followUp = students
+    .filter((s) => s.status === "active")
+    .map((s) => ({ s, a: studentAttendance(sessions, s.id) }))
+    .map((x) => ({ ...x, reasons: followUpReasons(x.a) }))
+    .filter((x) => x.reasons.length > 0);
+
+  const save = () => {
+    if (!editing) return;
+    if (!validStudent(editing.value, classes)) { toast.error(t.validation.required); return; }
+    if (editing.id) { useDb.getState().updateStudent(editing.id, editing.value); toast.success(m.saved); setEditing(null); return; }
+    const res = useDb.getState().registerStudent(editing.value, { withAccount: false });
+    if (!res.ok) { toast.error(res.error); return; }
+    toast.success(m.saved);
+    setEditing(null);
+  };
+
+  const saveRole = () => {
+    if (!roleEdit) return;
+    const res = useDb.getState().saveRoleHolder({
+      ...(roleEdit.id ? { id: roleEdit.id } : {}),
+      studentId: roleEdit.studentId,
+      ...(roleEdit.departmentId ? { departmentId: roleEdit.departmentId } : {}),
+      roleTitle: roleEdit.roleTitle,
+      meetingsHeld: Number(roleEdit.held) || 0,
+      meetingsAttended: Number(roleEdit.attended) || 0,
+      since: roleEdit.since,
+    });
+    if (!res.ok) { toast.error(res.error); return; }
+    toast.success(m.saved);
+    setRoleEdit(null);
+  };
+
+  const openNew = () => setEditing({ value: newStudent() });
+  const newRole = () => setRoleEdit({ studentId: "", departmentId: "", roleTitle: "", held: "0", attended: "0", since: new Date().toISOString().slice(0, 10) });
+
+  return (
+    <div className="pb-24 md:pb-6">
+      <PageHeader title={m.title} description={m.description} icon={Contact} actions={manage ? (
+        <>
+          <Button className="tap hidden min-h-11 md:inline-flex" onClick={openNew}><Plus className="h-4 w-4" />{m.register}</Button>
+          <Button variant="outline" className="tap hidden min-h-11 md:inline-flex" onClick={newRole}>{m.addRole}</Button>
+        </>
+      ) : undefined} />
+
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard label={m.total} value={kpis.total} icon={Users} />
+        <StatCard label={m.activeInactive} value={`${kpis.active} / ${kpis.inactive}`} icon={UserCheck} />
+        <StatCard label={m.transferredGraduated} value={`${kpis.transferred} / ${kpis.graduated}`} icon={ArrowRightLeft} />
+        <StatCard label={m.roleHolders} value={kpis.roleHolders} icon={UsersRound} />
+        <StatCard label={m.regular} value={kpis.regular} icon={UserCheck} />
+        <StatCard label={m.followUp} value={kpis.followUp} icon={AlertTriangle} className="col-span-2 lg:col-span-3" />
+      </div>
+
+      <div className="mb-4"><TabPills tabs={TABS} value={tab} onChange={setTab} label={m.title} labels={m.tabs} /></div>
+
+      {tab === "members" && (
+        <>
+          <div className="mb-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_14rem]">
+            <SearchInput value={q} onChange={setQ} placeholder={m.search} />
+            <select aria-label={m.status} className={selectClass} value={status} onChange={(e) => setStatus(e.target.value as "" | StudentStatus)}>
+              <option value="">{c.all}</option>
+              {STATUSES.map((s) => <option key={s} value={s}>{m.statuses[s]}</option>)}
+            </select>
+          </div>
+          <Records
+            headers={[m.student, m.studentId, m.status, m.login]}
+            emptyTitle={m.noMembers}
+            rows={members.map((s) => ({
+              id: s.id,
+              onOpen: () => setDetail(s.id),
+              cells: [
+                <span className="min-w-0 truncate">{s.fullName}</span>,
+                s.code,
+                <StatusBadge label={m.statuses[s.status]} tone={TONE[s.status]} />,
+                hasLoginAccount(s.id, users) ? m.hasLogin : m.noLogin,
+              ],
+            }))}
+          />
+        </>
+      )}
+
+      {tab === "followUp" && (
+        <Records
+          headers={[m.student, m.attendance, m.absences, m.reason]}
+          emptyTitle={m.noFollowUp}
+          rows={followUp.map(({ s, a, reasons }) => ({
+            id: s.id,
+            onOpen: () => setDetail(s.id),
+            cells: [s.fullName, `${a.rate}%`, `${a.absent} (${m.streak}: ${a.trailingAbsences})`, reasons.map((r) => m.reasons[r]).join("፣ ")],
+          }))}
+        />
+      )}
+
+      {tab === "roles" && (
+        <Records
+          headers={[m.student, m.role, m.department, m.participation]}
+          emptyTitle={m.noRoles}
+          rows={holders.map((h) => ({
+            id: h.id,
+            ...(manage ? { onOpen: () => setRoleEdit({ id: h.id, studentId: h.studentId, departmentId: h.departmentId ?? "", roleTitle: h.roleTitle, held: String(h.meetingsHeld), attended: String(h.meetingsAttended), since: h.since }) } : {}),
+            cells: [nameOf(h.studentId), h.roleTitle, departments.find((d) => d.id === h.departmentId)?.name ?? "—", `${participationRate(h)}% (${h.meetingsAttended}/${h.meetingsHeld})`],
+          }))}
+        />
+      )}
+
+      {manage && <Fab label={tab === "roles" ? m.addRole : m.register} onClick={tab === "roles" ? newRole : openNew} />}
+
+      {editing && (
+        <Editor title={editing.id ? m.edit : m.register} close={() => setEditing(null)} submit={save} busy={false}>
+          {!editing.id && <p className="rounded-xl bg-accent p-3 text-sm text-navy">{m.registerHint}</p>}
+          <StudentFields value={editing.value} onChange={(value) => setEditing({ ...editing, value })} classes={classes} />
+        </Editor>
+      )}
+
+      {detail && <MemberDetail id={detail} manage={manage} close={() => setDetail(null)} className={className} onEdit={(s) => { setDetail(null); setEditing({ id: s.id, value: toNew(s) }); }} />}
+
+      {roleEdit && (
+        <Editor title={roleEdit.id ? m.role : m.addRole} close={() => setRoleEdit(null)} submit={saveRole} busy={false}>
+          <Pick label={m.student} value={roleEdit.studentId} onChange={(v) => setRoleEdit({ ...roleEdit, studentId: v })} options={students.filter((s) => s.status === "active").map((s) => ({ id: s.id, name: `${s.fullName} (${s.code})` }))} />
+          <Text label={m.role} value={roleEdit.roleTitle} onChange={(v) => setRoleEdit({ ...roleEdit, roleTitle: v })} required />
+          <Pick label={m.department} value={roleEdit.departmentId} onChange={(v) => setRoleEdit({ ...roleEdit, departmentId: v })} options={departments} optional />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Text label={m.meetingsHeld} type="number" min={0} value={roleEdit.held} onChange={(v) => setRoleEdit({ ...roleEdit, held: v })} />
+            <Text label={m.meetingsAttended} type="number" min={0} value={roleEdit.attended} onChange={(v) => setRoleEdit({ ...roleEdit, attended: v })} />
+          </div>
+          <Text label={`${m.since} (${m.fromDate})`} type="date" value={roleEdit.since} onChange={(v) => setRoleEdit({ ...roleEdit, since: v })} />
+        </Editor>
+      )}
+    </div>
+  );
+}
+
+function toNew(s: Student): NewStudent {
+  const { id: _id, code: _code, enrollments: _e, status: _s, joinDate: _j, ...rest } = s;
+  return rest;
+}
+
+function MemberDetail({ id, manage, close, className, onEdit }: { id: string; manage: boolean; close: () => void; className: (id: string) => string; onEdit: (s: Student) => void }) {
+  const st = useDb((s) => s.students.find((x) => x.id === id));
+  const users = useDb((s) => s.users);
+  const sessions = useDb((s) => s.attendanceSessions);
+  const [username, setUsername] = useState("");
+  const [created, setCreated] = useState<{ username: string; password: string } | null>(null);
+  if (!st) return null;
+  const a = studentAttendance(sessions, st.id);
+  const has = hasLoginAccount(st.id, users);
+  const createLogin = () => {
+    const res = useDb.getState().createStudentLogin(st.id, username.trim() || undefined);
+    if (!res.ok) { toast.error(res.error); return; }
+    setCreated(res.value);
+    toast.success(m.loginCreated);
+  };
+  return (
+    <Editor title={st.fullName} close={close} submit={close} busy={false}>
+      <dl className="grid grid-cols-2 gap-3 text-sm">
+        <Item k={m.studentId} v={st.code} />
+        <Item k={t.phase2.education.class} v={className(st.classId)} />
+        <Item k={m.attendance} v={`${a.rate}%`} />
+        <Item k={m.absences} v={`${a.absent}`} />
+        <Item k={m.login} v={has ? m.hasLogin : m.noLogin} />
+      </dl>
+      {manage && (
+        <Field label={m.statusChange}>
+          <select className={selectClass} value={st.status} onChange={(e) => { useDb.getState().setStudentStatus(st.id, e.target.value as StudentStatus); toast.success(m.saved); }}>
+            {STATUSES.map((s) => <option key={s} value={s}>{m.statuses[s]}</option>)}
+          </select>
+        </Field>
+      )}
+      {manage && !has && !created && (
+        <div className="space-y-3 rounded-2xl border border-border-warm bg-accent/50 p-3">
+          <p className="text-sm text-muted-foreground">{m.createLoginHint}</p>
+          <Text label={m.usernameOptional} value={username} onChange={setUsername} />
+          <Button type="button" className="tap min-h-11 w-full" onClick={createLogin}><KeyRound className="h-4 w-4" />{m.createLogin}</Button>
+        </div>
+      )}
+      {created && (
+        <div className="space-y-2 rounded-2xl border border-border-warm bg-accent/50 p-3">
+          <p className="text-sm font-semibold text-navy">{m.loginCreated}</p>
+          <CopyUsername value={created.username} label={m.username} />
+          <p className="break-all font-mono text-base font-bold text-navy">{created.password}</p>
+          <p className="text-xs text-muted-foreground">{m.passwordOnce}</p>
+        </div>
+      )}
+      {manage && <Button type="button" variant="outline" className="tap min-h-11 w-full" onClick={() => onEdit(st)}><Pencil className="h-4 w-4" />{m.edit}</Button>}
+    </Editor>
+  );
+}
+
+function Item({ k, v }: { k: string; v: string }) {
+  return <div className="min-w-0 rounded-xl bg-muted/50 p-2.5"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="truncate font-medium text-navy">{v}</dd></div>;
+}

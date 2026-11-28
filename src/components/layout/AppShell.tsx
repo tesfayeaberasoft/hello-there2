@@ -3,7 +3,6 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronsLeft, ChevronsRight, CloudOff, LayoutGrid, LogOut, RefreshCw, X } from "lucide-react";
 import { Drawer as Vaul } from "vaul";
 import { toast } from "sonner";
-import { Logo } from "@/components/brand/Logo";
 import { SchoolLogo } from "@/components/brand/SchoolLogo";
 import { NotificationBell } from "./NotificationBell";
 import { SyncDrawer } from "./SyncDrawer";
@@ -208,13 +207,18 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Tablet rail + desktop sidebar (obsidian) */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-30 hidden w-20 flex-col bg-sidebar text-sidebar-foreground transition-[width] duration-300 md:flex",
+          "fixed inset-y-0 left-0 z-30 hidden w-20 shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground transition-[width] duration-300 md:flex",
           !collapsed && "lg:w-64",
         )}
       >
-        <div className={cn("flex h-16 shrink-0 items-center justify-center border-b border-sidebar-border px-0", !collapsed && "lg:justify-start lg:px-4")}>
-          <SchoolLogo schoolId={school?.id ?? ""} reference={school?.logo_url ?? ""} className={cn(!collapsed && "lg:hidden")} />
-          {!collapsed && <Logo light className="hidden lg:flex" title={brand.name} subtitle={brand.location || t.tenant.schoolLabel} mark={<SchoolLogo schoolId={school?.id ?? ""} reference={school?.logo_url ?? ""} />} />}
+        <div className={cn("flex min-h-16 w-full min-w-0 shrink-0 items-center justify-center overflow-hidden border-b border-sidebar-border px-0 py-2", !collapsed && "lg:justify-start lg:px-4")}>
+          <SchoolLogo schoolId={school?.id ?? ""} reference={school?.logo_url ?? ""} className="h-10 w-10" />
+          {!collapsed && (
+            <div className="ml-2.5 hidden min-w-0 flex-1 lg:block" title={brand.name}>
+              <p className="line-clamp-2 break-words font-display text-sm font-bold leading-snug text-navy-foreground">{brand.name}</p>
+              <p className="truncate text-xs text-sidebar-foreground/70">{brand.location || t.tenant.schoolLabel}</p>
+            </div>
+          )}
         </div>
         <div className="flex-1 overflow-y-auto px-3 py-4 no-scrollbar">
           <SidebarLinks items={items} collapsed={collapsed} />
@@ -273,9 +277,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link to={scope("/dashboard") as NavItem["to"]} className="shrink-0" aria-label={t.nav.dashboard}>
               <SchoolLogo schoolId={school?.id ?? ""} reference={school?.logo_url ?? ""} className="h-9 w-9" />
             </Link>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="truncate font-display text-base font-bold leading-tight text-navy-foreground md:text-lg">{current?.label ?? t.appShort}</p>
-              <p className="truncate text-xs text-navy-foreground/55">{brand.location ? `${brand.name} — ${brand.location}` : brand.name}</p>
+              <p className="truncate text-xs font-medium text-brand" title={brand.location ? `${brand.name} — ${brand.location}` : brand.name}>
+                {brand.name}
+                {brand.location && <span className="text-navy-foreground/60"> — {brand.location}</span>}
+              </p>
             </div>
           </div>
           <OnlinePill onClick={() => setSyncOpen(true)} />

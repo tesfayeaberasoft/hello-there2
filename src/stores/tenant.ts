@@ -1,3 +1,4 @@
+import { normalizeSlug, resolveSchool } from "@/lib/rules/login";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { DEFAULT_SCHOOL_NAME, DEFAULT_TENANT_ID, DEFAULT_TENANT_SLUG } from "@/lib/rules/tenant-data";
@@ -82,9 +83,9 @@ export const useTenant = create<TenantState>()(
       schools: SEED_SCHOOLS,
       activeSlug: null,
       setActiveSlug: (slug) => set({ activeSlug: slug }),
-      getSchool: (slug) => get().schools.find((s) => s.slug === slug),
+      getSchool: (slug) => resolveSchool(get().schools, slug),
       registerSchool: (data) => {
-        const school: School = { id: genId(), createdAt: new Date().toISOString(), ...data };
+        const school: School = { id: genId(), createdAt: new Date().toISOString(), ...data, slug: normalizeSlug(data.slug), status: data.status ?? "active" };
         set((st) => ({ schools: [...st.schools, school] }));
         return school;
       },

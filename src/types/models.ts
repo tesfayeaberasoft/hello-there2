@@ -1,4 +1,10 @@
-export type Role =
+export type OrganizationalRole =
+  | "system_admin" | "school_manager" | "membership_head" | "education_head"
+  | "communication_head" | "secretary" | "finance_head" | "asset_head"
+  | "mezmur_head" | "arts_head" | "department_member" | "teacher" | "student";
+
+/** Legacy IDs remain valid so saved accounts and credentials do not change. */
+export type Role = OrganizationalRole
   | "manager"
   | "finance"
   | "asset"
@@ -45,6 +51,8 @@ export interface SchoolClass {
   id: string;
   name: string;
   level: string;
+  division_id?: string;
+  level_id?: string;
   academicYearId: string;
   teacherIds: string[];
   room: string;
@@ -53,16 +61,20 @@ export interface SchoolClass {
 }
 
 export type Gender = "M" | "F";
-export type StudentStatus = "active" | "inactive" | "graduated";
+export type StudentStatus = "active" | "inactive" | "transferred" | "graduated";
 export type EnrollmentStatus = "enrolled" | "promoted" | "repeated" | "graduated";
 
 export interface Enrollment {
+  division_id?: string;
+  level_id?: string;
   academicYearId: string;
   classId: string;
   status: EnrollmentStatus;
 }
 
 export interface Student {
+  division_id?: string;
+  level_id?: string;
   id: string;
   code: string;
   /** Login username (የመግቢያ ስም), unique within the school. */
@@ -232,6 +244,10 @@ export interface EventAllocation {
 }
 
 export interface Department {
+  tenant_id?: string;
+  standardKey?: string;
+  active?: boolean;
+  headUserId?: string;
   id: string;
   name: string;
   description: string;
@@ -407,3 +423,75 @@ export interface SyncItem {
   pending_verification: boolean;
 }
 export type ServerSyncStatus = "pending" | "synced" | "conflict" | "failed";
+
+export interface EducationalDivision {
+  id: string; tenant_id: string; name: string; order: number; active: boolean; archived: boolean;
+}
+export interface EducationalLevel extends EducationalDivision { division_id: string; }
+export type OrganizationChange =
+  | { entity: "department"; record: Department }
+  | { entity: "division"; record: EducationalDivision }
+  | { entity: "level"; record: EducationalLevel };
+
+// ---------- Phase 2: Membership & Education departments ----------
+export type Weekday = "sun" | "mon" | "tue" | "wed" | "thu" | "fri" | "sat";
+export type TeacherStatus = "active" | "inactive";
+export interface Teacher {
+  id: string;
+  tenant_id: string;
+  code: string;
+  fullName: string;
+  phone: string;
+  gender: Gender;
+  status: TeacherStatus;
+  classIds: string[];
+  /** Linked sign-in account (users[].id), optional. */
+  userId?: string;
+  joinDate: string;
+}
+export interface LessonSchedule {
+  id: string;
+  tenant_id: string;
+  academicYearId: string;
+  classId: string;
+  division_id?: string;
+  level_id?: string;
+  teacherId: string;
+  subject: string;
+  day: Weekday;
+  /** "HH:MM" 24h */
+  start: string;
+  end: string;
+  room: string;
+}
+export type TeacherSessionStatus = "completed" | "absent" | "late";
+export interface TeacherAttendance {
+  id: string;
+  tenant_id: string;
+  teacherId: string;
+  scheduleId?: string;
+  date: string;
+  status: TeacherSessionStatus;
+}
+export interface Assessment {
+  id: string;
+  tenant_id: string;
+  academicYearId: string;
+  classId: string;
+  studentId: string;
+  subject: string;
+  /** Continuous assessment, out of 40. */
+  coursework: number;
+  /** Final exam, out of 60. */
+  exam: number;
+}
+export interface RoleHolder {
+  id: string;
+  tenant_id: string;
+  studentId: string;
+  departmentId?: string;
+  roleTitle: string;
+  meetingsHeld: number;
+  meetingsAttended: number;
+  since: string;
+}

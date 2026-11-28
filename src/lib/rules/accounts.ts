@@ -1,10 +1,11 @@
+import { ORGANIZATIONAL_ROLES, isSchoolManager } from "./roles";
 import type { Role, User } from "@/types/models";
 
 /** Roles managed under Administration → Users. Students are managed from the Students page. */
-export const STAFF_ROLES: Role[] = ["manager", "finance", "asset", "teacher", "development", "mezmur"];
+export const STAFF_ROLES: Role[] = ORGANIZATIONAL_ROLES.filter(r => r !== "student" && r !== "system_admin");
 
 export function staffUsers(users: User[]): User[] {
-  return users.filter((u) => u.role !== "student");
+  return users.filter((u) => u.role !== "student" && u.role !== "system_admin");
 }
 
 /** No look-alike characters (0/O, 1/l/I) so a password read aloud or copied by hand stays correct. */
@@ -31,7 +32,7 @@ export function suspendBlock(users: User[], targetId: string, currentUserId?: st
   const target = users.find((u) => u.id === targetId);
   if (!target || !target.active) return null;
   if (target.id === currentUserId) return "self";
-  if (target.role === "manager" && users.filter((u) => u.role === "manager" && u.active).length <= 1) return "last_manager";
+  if (isSchoolManager(target.role) && users.filter((u) => isSchoolManager(u.role) && u.active).length <= 1) return "last_manager";
   return null;
 }
 
@@ -40,6 +41,6 @@ export function roleChangeBlock(users: User[], targetId: string, nextRole: Role,
   const target = users.find((u) => u.id === targetId);
   if (!target || target.role === nextRole) return null;
   if (target.id === currentUserId) return "self";
-  if (target.role === "manager" && target.active && users.filter((u) => u.role === "manager" && u.active).length <= 1) return "last_manager";
+  if (isSchoolManager(target.role) && target.active && users.filter((u) => isSchoolManager(u.role) && u.active).length <= 1) return "last_manager";
   return null;
 }

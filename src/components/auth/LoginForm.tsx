@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Eye, EyeOff, KeyRound, Loader2, LogIn } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, KeyRound, Loader2, Lock, User } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogBody, DialogFooter, SafeDialogContent, safeDialog } from "@/components/common/AdaptiveDialog";
 import { Field } from "@/components/common/Field";
 import { SchoolLogo } from "@/components/brand/SchoolLogo";
 import { useBrandingImage } from "@/hooks/use-branding-image";
@@ -15,13 +15,14 @@ import { usePlatform } from "@/stores/platform";
 import { useTenant } from "@/stores/tenant";
 import { validatePasswordChange } from "@/lib/rules/schools";
 import { isDemoTenant } from "@/lib/rules/tenant-data";
+import { homePathForRole } from "@/lib/rules/tenant-routing";
 import { DEMO_PASSWORD, SCHOOL_NAME } from "@/data/mock";
 import { ACCENT, type Accent } from "@/lib/accent";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
-import type { Role } from "@/types/models";
+import type { LegacyRole } from "@/lib/rules/roles";
 
-const ROLE_ACCENT: Record<Role, Accent> = {
+const ROLE_ACCENT: Record<LegacyRole, Accent> = {
   manager: "brand",
   finance: "gold",
   asset: "orange",
@@ -31,7 +32,7 @@ const ROLE_ACCENT: Record<Role, Accent> = {
   student: "sky",
 };
 
-const DEMO_ROLES: Role[] = ["manager", "finance", "asset", "teacher", "development", "mezmur", "student"];
+const DEMO_ROLES: LegacyRole[] = ["manager", "finance", "asset", "teacher", "development", "mezmur", "student"];
 
 interface LoginFormProps {
   schoolName?: string;
@@ -64,7 +65,8 @@ export function LoginForm({ schoolName = SCHOOL_NAME, location, slug, suspended 
   const [confirmPass, setConfirmPass] = useState("");
   const [passErr, setPassErr] = useState<string | null>(null);
 
-  const redirectTo = slug ? `/${slug}/dashboard` : "/dashboard";
+  const homeFor = (role?: string) => homePathForRole(role, slug);
+  const redirectTo = homeFor(demoUsers.find((x) => x.id === userId)?.role);
   const showDemoShortcuts =
     (!slug || isDemoTenant(slug)) &&
     DEMO_ROLES.some((role) => demoUsers.some((x) => x.role === role && x.active));
@@ -92,7 +94,7 @@ export function LoginForm({ schoolName = SCHOOL_NAME, location, slug, suspended 
     setSession(res.data.user.id, res.data.token, slug);
     if (slug) useTenant.getState().setActiveSlug(slug);
     toast.success(`${t.login.welcomeBack}፣ ${res.data.user.fullName}`);
-    void navigate({ to: redirectTo });
+    void navigate({ to: homeFor(res.data.user.role) });
   };
 
   const submitNewPassword = (e: FormEvent) => {
@@ -111,7 +113,7 @@ export function LoginForm({ schoolName = SCHOOL_NAME, location, slug, suspended 
     if (slug) useTenant.getState().setActiveSlug(slug);
     setPendingAuth(null);
     toast.success(t.tenant.passwordUpdated);
-    void navigate({ to: redirectTo });
+    void navigate({ to: homeFor(useDb.getState().users.find((x) => x.id === pendingAuth.userId)?.role) });
   };
 
   const onSubmit = (e: FormEvent) => {
@@ -128,41 +130,48 @@ export function LoginForm({ schoolName = SCHOOL_NAME, location, slug, suspended 
   };
 
   return (
-    <div className={cn("login-page grid min-h-svh max-w-full grid-cols-1 overflow-x-hidden lg:grid-cols-[55fr_45fr]", customBackground && "login-custom") }>
-      <section className="login-church relative isolate flex overflow-hidden bg-navy-deep text-navy-foreground">
+    <div className="login-page flex min-h-svh max-w-full flex-col overflow-x-hidden sm:grid sm:grid-cols-[45fr_55fr] lg:grid-cols-[45fr_55fr]">
+      <section data-testid="login-brand-panel" className="login-church relative isolate flex max-h-[45vh] min-h-[260px] overflow-hidden bg-navy-deep text-navy-foreground sm:max-h-none sm:min-h-svh">
         <img
           src={customBackground ? background : "/church-fallback.jpg"}
           alt={customBackground ? t.tenant.background : t.login.churchPhotoAlt}
           onError={() => setFailedBackground(background)}
-          className="login-church-photo pointer-events-none absolute inset-0 h-full w-full object-cover"
+          className={cn(
+            "login-church-photo pointer-events-none absolute inset-0 h-full w-full object-cover",
+            customBackground && "login-church-photo-custom",
+          )}
         />
         <div className="login-photo-shade pointer-events-none absolute inset-0" />
         <div className="login-photo-vignette pointer-events-none absolute inset-0" />
-        <div className="login-brand relative z-[1] flex w-full flex-col justify-between gap-5 px-5 py-5 sm:px-8 sm:py-7 lg:justify-center lg:px-12 lg:py-10">
-          <div className="login-hero-stack flex min-h-0 flex-1 flex-col justify-between lg:my-auto lg:flex-none lg:items-center lg:justify-center lg:gap-7 lg:text-center">
-            <div className="flex items-center justify-center gap-3 text-center sm:justify-start sm:text-left lg:flex-col lg:justify-center lg:gap-4 lg:text-center">
-              <SchoolLogo schoolId={schoolId} reference={logoUrl} className="h-14 w-14 shrink-0 sm:h-16 sm:w-16 lg:h-20 lg:w-20 xl:h-24 xl:w-24" />
-              <div className="min-w-0">
-                <h1 className="font-display text-sm font-bold leading-relaxed text-navy-foreground sm:text-lg lg:text-3xl lg:font-extrabold lg:drop-shadow-md xl:text-4xl">{schoolName}</h1>
-                {location && (
-                  <p className="mt-0.5 text-xs font-medium text-navy-foreground/85 sm:text-sm lg:text-base">{location}</p>
-                )}
-                <p className="text-[11px] leading-relaxed text-navy-foreground/75 sm:text-sm lg:text-lg lg:font-bold lg:text-gold xl:text-xl">{t.login.systemTitle}</p>
-              </div>
+        <div className="login-brand relative z-[1] flex w-full flex-col items-center justify-center px-5 pb-8 pt-6 text-center sm:px-8 sm:py-10 lg:px-12">
+          <div className="flex flex-col items-center gap-3 sm:gap-5">
+            <div className="login-logo-ring grid shrink-0 place-items-center rounded-full border-2 border-gold/30 bg-navy-foreground/10 p-1.5 backdrop-blur-sm">
+              <SchoolLogo
+                schoolId={schoolId}
+                reference={logoUrl}
+                className="h-16 w-16 rounded-full bg-navy-foreground/10 p-2 sm:h-24 sm:w-24 sm:p-3 lg:h-28 lg:w-28"
+              />
             </div>
-            <div className="login-hero-footer text-center sm:text-left lg:text-center">
-              <div className="mx-auto mb-3 h-1 w-12 rounded-full bg-brand sm:mx-0 lg:mx-auto lg:mb-5 lg:h-1.5 lg:w-20" />
-              <p className="font-display text-base font-bold leading-snug text-navy-foreground sm:text-xl lg:drop-shadow xl:text-2xl">{t.login.tagline}</p>
-              <p className="login-hero-copyright mt-2 text-[10px] leading-relaxed text-navy-foreground/65 sm:text-xs lg:absolute lg:bottom-0 lg:left-0 lg:mt-auto lg:w-full lg:pb-4 lg:text-center lg:text-sm lg:font-semibold lg:text-navy-foreground/85">© {schoolName}</p>
+            <div className="min-w-0 max-w-md">
+              <h1 className="font-display text-2xl font-extrabold leading-snug tracking-wide text-navy-foreground drop-shadow-md sm:text-3xl lg:text-4xl xl:text-5xl">{schoolName}</h1>
+              {(location || slug) && (
+                <p className="mt-1 text-xs font-semibold tracking-wider text-gold sm:text-sm">
+                  {[location, slug ? `/${slug}` : ""].filter(Boolean).join(" · ")}
+                </p>
+              )}
+              <p className="mt-1 text-sm font-bold text-brand sm:text-base lg:text-lg">{t.login.systemTitle}</p>
             </div>
+            <div className="h-1 w-14 rounded-full bg-gradient-gold lg:w-20" />
+            <p className="max-w-sm font-display text-sm font-semibold leading-relaxed text-navy-foreground/90 sm:text-lg lg:text-xl">{t.login.tagline}</p>
           </div>
+          <p className="login-hero-copyright absolute hidden bottom-2 sm:block left-0 w-full text-center text-[10px] text-navy-foreground/65 sm:bottom-5 sm:text-xs">© {schoolName}</p>
         </div>
       </section>
 
-      <section className="login-controls relative z-10 flex min-w-0 max-w-full items-start justify-center px-4 py-7 sm:px-6 lg:min-h-svh lg:items-center lg:px-10 lg:py-12">
-        <div className="login-form w-full min-w-0 max-w-md rounded-lg border border-border bg-card p-5 text-card-foreground shadow-lift sm:p-8">
-          <h2 className="text-2xl font-bold">{t.login.title}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{t.login.subtitle}</p>
+      <section data-testid="login-form-panel" className="login-controls relative z-10 -mt-6 flex min-w-0 max-w-full flex-1 items-start justify-center rounded-t-3xl bg-muted px-4 pt-6 sm:mt-0 sm:min-h-svh sm:items-center sm:rounded-none sm:px-6 sm:py-10 lg:px-12">
+        <div className="login-form w-full min-w-0 max-w-md rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-xl sm:p-10">
+          <h2 className="text-2xl font-extrabold text-navy sm:text-3xl">{t.login.title}</h2>
+          <p className="mt-1.5 text-sm text-muted-foreground">{t.login.subtitle}</p>
 
           {suspended && (
             <div className="mt-3 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">
@@ -172,17 +181,21 @@ export function LoginForm({ schoolName = SCHOOL_NAME, location, slug, suspended 
 
           <form onSubmit={onSubmit} className="mt-5 space-y-3 sm:mt-6 sm:space-y-4" noValidate>
             <Field label={t.login.username} htmlFor="username">
+              <div className="relative">
+              <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="username"
                 autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder={t.login.usernamePh}
-                className="h-12 rounded-xl"
+                className="login-input h-12 rounded-xl pl-10"
               />
+              </div>
             </Field>
             <Field label={t.login.password} htmlFor="password">
               <div className="relative">
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="password"
                   type={show ? "text" : "password"}
@@ -190,7 +203,7 @@ export function LoginForm({ schoolName = SCHOOL_NAME, location, slug, suspended 
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={t.login.passwordPh}
-                  className="h-12 rounded-xl pr-12"
+                  className="login-input h-12 rounded-xl pl-10 pr-12"
                 />
                 <Button
                   type="button"
@@ -211,11 +224,12 @@ export function LoginForm({ schoolName = SCHOOL_NAME, location, slug, suspended 
                 {error}
               </p>
             )}
-            <Button type="submit" disabled={busy || suspended} className="tap h-12 w-full rounded-xl bg-gradient-brand text-base shadow-glow">
-              {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5" />}
+            <Button type="submit" disabled={busy || suspended} className="tap h-auto w-full rounded-xl bg-brand py-3.5 text-base font-bold tracking-wider text-primary-foreground shadow-md transition-all hover:bg-brand/90 hover:shadow-glow active:scale-95">
+              {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
               {busy ? t.login.signingIn : t.login.submit}
+              {!busy && <ArrowRight className="h-5 w-5" />}
             </Button>
-            <Button type="button" variant="link" onClick={() => setForgot(true)} className="tap w-full whitespace-normal text-sm font-medium text-primary">
+            <Button type="button" variant="link" onClick={() => setForgot(true)} className="tap w-full whitespace-normal text-sm font-medium text-muted-foreground hover:text-brand">
               {t.login.forgot}
             </Button>
           </form>
@@ -267,22 +281,27 @@ export function LoginForm({ schoolName = SCHOOL_NAME, location, slug, suspended 
       </Dialog>
 
       <Dialog open={!!pendingAuth} onOpenChange={(o) => !o && setPendingAuth(null)}>
-        <DialogContent>
-          <DialogHeader>
+        <SafeDialogContent data-testid="change-password-dialog">
+          <DialogHeader className={safeDialog.header}>
             <DialogTitle>{t.tenant.changePasswordTitle}</DialogTitle>
             <DialogDescription>{t.tenant.changePasswordSubtitle}</DialogDescription>
           </DialogHeader>
-          <form onSubmit={submitNewPassword} className="space-y-3">
-            <Field label={t.tenant.newPassword} htmlFor="new-pass">
-              <Input id="new-pass" type="password" value={newPass} onChange={(e) => setNewPass(e.target.value)} />
-            </Field>
-            <Field label={t.tenant.confirmPassword} htmlFor="confirm-pass">
-              <Input id="confirm-pass" type="password" value={confirmPass} onChange={(e) => setConfirmPass(e.target.value)} />
-            </Field>
-            {passErr && <p role="alert" className="text-sm text-destructive">{passErr}</p>}
-            <Button type="submit" className="tap w-full">{t.actions.save}</Button>
+          <form onSubmit={submitNewPassword} className="flex min-h-0 flex-1 flex-col">
+            <DialogBody className="space-y-3">
+              <Field label={t.tenant.newPassword} htmlFor="new-pass">
+                <Input id="new-pass" type="password" value={newPass} onChange={(e) => setNewPass(e.target.value)} />
+              </Field>
+              <Field label={t.tenant.confirmPassword} htmlFor="confirm-pass">
+                <Input id="confirm-pass" type="password" value={confirmPass} onChange={(e) => setConfirmPass(e.target.value)} />
+              </Field>
+              {passErr && <p role="alert" className="text-sm text-destructive">{passErr}</p>}
+            </DialogBody>
+            <DialogFooter className={safeDialog.footer}>
+              <Button type="button" variant="outline" className="tap" onClick={() => setPendingAuth(null)}>{t.actions.cancel}</Button>
+              <Button type="submit" className="tap">{t.actions.save}</Button>
+            </DialogFooter>
           </form>
-        </DialogContent>
+        </SafeDialogContent>
       </Dialog>
     </div>
   );

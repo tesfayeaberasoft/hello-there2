@@ -1,6 +1,11 @@
 import {
   BarChart3,
   Building2,
+  Layers,
+  Contact,
+  NotebookPen,
+  UsersRound,
+  BookOpenCheck,
   CalendarDays,
   ClipboardCheck,
   GraduationCap,
@@ -19,15 +24,19 @@ import { t } from "@/i18n";
 import type { Accent } from "@/lib/accent";
 import { can, type Permission } from "@/lib/permissions";
 import type { Role } from "@/types/models";
+import { presentationKey, type LegacyRole } from "@/lib/rules/roles";
 
 export type NavPath =
   | "/dashboard"
   | "/students"
   | "/classes"
   | "/attendance"
+  | "/membership"
+  | "/education"
   | "/finance"
   | "/assets"
   | "/departments"
+  | "/divisions"
   | "/development"
   | "/mezmur"
   | "/events"
@@ -51,7 +60,10 @@ export const NAV: NavItem[] = [
   { key: "dashboard", to: "/dashboard", label: t.nav.dashboard, short: t.nav.dashboard, icon: LayoutDashboard, perm: "dashboard.view", accent: "brand", group: "main" },
   { key: "students", to: "/students", label: t.nav.students, short: t.nav.students, icon: GraduationCap, perm: "students.view", accent: "sky", group: "academic" },
   { key: "classes", to: "/classes", label: t.nav.classes, short: t.nav.classes, icon: School, perm: "classes.view", accent: "teal", group: "academic" },
+  { key: "divisions", to: "/divisions", label: t.nav.divisions, short: t.nav.divisions, icon: Layers, perm: "divisions.view", accent: "navy", group: "academic" },
   { key: "attendance", to: "/attendance", label: t.nav.attendance, short: t.nav.attendanceShort, icon: ClipboardCheck, perm: "attendance.view", accent: "success", group: "academic" },
+  { key: "membership", to: "/membership", label: t.phase2.membership.title, short: t.phase2.membership.short, icon: Contact, perm: "membership.view", accent: "sky", group: "academic" },
+  { key: "education", to: "/education", label: t.phase2.education.title, short: t.phase2.education.short, icon: NotebookPen, perm: "education.view", accent: "teal", group: "academic" },
   { key: "finance", to: "/finance", label: t.nav.finance, short: t.nav.finance, icon: Wallet, perm: "finance.view", accent: "gold", group: "operations" },
   { key: "assets", to: "/assets", label: t.nav.assets, short: t.nav.assets, icon: Package, perm: "assets.view", accent: "orange", group: "operations" },
   { key: "events", to: "/events", label: t.nav.events, short: t.nav.eventsShort, icon: CalendarDays, perm: "events.view", accent: "rose", group: "operations" },
@@ -65,7 +77,7 @@ export const NAV: NavItem[] = [
 ];
 
 /** Four thumb-reach shortcuts per role for the mobile bottom bar. */
-const PRIMARY: Record<Role, string[]> = {
+const PRIMARY: Record<LegacyRole, string[]> = {
   manager: ["dashboard", "students", "attendance", "finance"],
   finance: ["dashboard", "finance", "reports", "announcements"],
   asset: ["dashboard", "assets", "events", "reports"],
@@ -81,5 +93,5 @@ export function navFor(role: Role | undefined): NavItem[] {
 
 export function primaryNavFor(role: Role | undefined): NavItem[] {
   if (!role) return [];
-  return PRIMARY[role].map((k) => NAV.find((n) => n.key === k)).filter((n): n is NavItem => !!n && can(role, n.perm));
+  return PRIMARY[presentationKey(role)].map((k) => NAV.find((n) => n.key === k)).filter((n): n is NavItem => !!n && can(role, n.perm));
 }

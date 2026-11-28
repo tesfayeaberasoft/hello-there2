@@ -274,11 +274,15 @@
 }
 
 .login-page { background: var(--card); }
-.login-church { min-height: 230px; }
 .login-church-photo {
   object-position: center 25%;
   filter: blur(3px) saturate(0.9) brightness(0.86);
   transform: scale(1.05);
+}
+.login-church-photo-custom {
+  object-position: center;
+  filter: saturate(1.08) brightness(0.95);
+  transform: none;
 }
 .login-photo-shade {
   background: linear-gradient(135deg, rgba(11, 13, 17, 0.85) 0%, rgba(18, 21, 28, 0.78) 55%, rgba(234, 88, 12, 0.45) 100%);
@@ -288,21 +292,12 @@
 .login-brand { animation: fade-up 0.65s ease both; }
 .login-form { animation: fade-up 0.7s 0.15s ease both; }
 .login-controls input { font-size: 16px; }
+.login-logo-ring { box-shadow: 0 0 0 6px color-mix(in oklab, var(--gold) 10%, transparent), 0 10px 40px -6px color-mix(in oklab, var(--gold) 55%, transparent); }
+.login-input { background: color-mix(in oklab, var(--muted) 50%, var(--card)); transition: background-color .2s, border-color .2s, box-shadow .2s; }
+.login-input:hover { background: var(--muted); }
+.login-input:focus-visible { background: var(--card); border-color: var(--brand); box-shadow: 0 0 0 4px color-mix(in oklab, var(--brand) 18%, transparent); outline: none; --tw-ring-shadow: 0 0 #0000; }
 .login-controls { padding-bottom: max(2rem, env(safe-area-inset-bottom)); }
-@media (min-width: 1024px) { .login-church { min-height: 100svh; } }
 
-/* Custom tenant photographs cover the entire login, not a split preview panel. */
-.login-custom { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; background: var(--navy-deep); }
-.login-custom .login-church { position: static; isolation: auto; overflow: visible; min-height: 0; width: 100%; }
-.login-custom .login-church-photo { z-index: -2; object-position: center; filter: none; transform: none; }
-.login-custom .login-photo-shade { z-index: -1; background: color-mix(in oklab, var(--navy-deep) 66%, transparent); backdrop-filter: none; }
-.login-custom .login-photo-vignette, .login-custom .login-hero-footer { display: none; }
-.login-custom .login-brand { padding: 2rem 1rem 0; }
-.login-custom .login-hero-stack { flex: none; align-items: center; gap: 0; margin: 0; }
-.login-custom .login-hero-stack > div:first-child { flex-direction: column; text-align: center; gap: 0.75rem; }
-.login-custom .login-controls { width: 100%; min-height: 0; padding-top: 1.5rem; }
-.login-custom h1 { max-width: 44rem; }
-.login-custom .login-form { animation-delay: 0s; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

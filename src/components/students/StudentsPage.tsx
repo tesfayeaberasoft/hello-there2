@@ -10,7 +10,7 @@ import { Panel } from "@/components/common/Panel";
 import { Field } from "@/components/common/Field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/common/AdaptiveDialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogBody, DialogFooter, SafeDialogContent, safeDialog } from "@/components/common/AdaptiveDialog";
 import type { NewStudent, Promotion } from "@/stores/db";
 import type { Student } from "@/types/models";
 import { CopyUsername, StudentFields, StudentProfile, newStudent, validStudent } from "@/components/students/StudentProfile";
@@ -31,7 +31,7 @@ const selectStyle = selectClass;
 
 export function StudentsPage({quick}:{quick?:Quick}={}) {
  const db=useDb(); const user=useCurrentUser();
- const register=useCan("students.register") && user?.role==="manager";
+ const register=useCan("students.register");
  const importing=useCan("students.import"); const promoting=useCan("students.promote"); const accounts=useCan("admin.users");
  const [search,setSearch]=useState("");const [classId,setClassId]=useState(""); const [status,setStatus]=useState("");
  const [selected,setSelected]=useState<string[]>([]); const [dialog,setDialog]=useState<"register"|"import"|"promote"|"accounts"|null>(quick?.action==="student"?"register":null);
@@ -63,5 +63,5 @@ export function StudentsPage({quick}:{quick?:Quick}={}) {
  {dialog==="accounts"&&accounts&&<div className="space-y-4"><p>{s.selected}: {chosen.length}</p><Button className="tap" onClick={()=>finish(db.bulkCreateStudentAccounts(chosen.map(st=>st.id)))}>{s.confirm}</Button></div>}
  </DialogContent></Dialog>
  <Dialog open={profileId!==null} onOpenChange={open=>{if(!open)setProfileId(null);}}><DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto"><DialogHeader><DialogTitle>{db.students.find(st=>st.id===profileId)?.fullName??s.profile}</DialogTitle><DialogDescription>{s.profile}</DialogDescription></DialogHeader>{profileId&&<StudentProfile key={profileId} id={profileId} embedded/>}</DialogContent></Dialog>
- {register&&<Fab label={s.register} icon={UserPlus} onClick={()=>{setDraft(newStudent());setDialog("register");}}/>}<Dialog open={!!created} onOpenChange={o=>{if(!o)setCreated(null);}}><DialogContent><DialogHeader><DialogTitle>{s.credentialsTitle}</DialogTitle><DialogDescription>{s.credentialsHint}</DialogDescription></DialogHeader>{created&&<dl className="space-y-3"><div><dt className="text-sm text-muted-foreground">{s.name}</dt><dd className="font-medium">{created.fullName}</dd></div><div><dt className="text-sm text-muted-foreground">{s.username}</dt><dd><CopyUsername value={created.username??""}/></dd></div><div><dt className="text-sm text-muted-foreground">{s.password}</dt><dd><CopyUsername value={created.password??""} label={s.password}/></dd></div></dl>}<Button className="tap" onClick={()=>setCreated(null)}>{s.done}</Button></DialogContent></Dialog></div></RequirePerm>;
+ {register&&<Fab label={s.register} icon={UserPlus} onClick={()=>{setDraft(newStudent());setDialog("register");}}/>}<Dialog open={!!created} onOpenChange={o=>{if(!o)setCreated(null);}}><SafeDialogContent data-testid="credentials-dialog"><DialogHeader className={safeDialog.header}><DialogTitle>{s.credentialsTitle}</DialogTitle><DialogDescription>{s.credentialsHint}</DialogDescription></DialogHeader><DialogBody>{created&&<dl className="min-w-0 space-y-3 break-all"><div><dt className="text-sm text-muted-foreground">{s.name}</dt><dd className="font-medium">{created.fullName}</dd></div><div><dt className="text-sm text-muted-foreground">{s.username}</dt><dd><CopyUsername value={created.username??""}/></dd></div><div><dt className="text-sm text-muted-foreground">{s.password}</dt><dd><CopyUsername value={created.password??""} label={s.password}/></dd></div></dl>}</DialogBody><DialogFooter className={safeDialog.footer}><Button className="tap" onClick={()=>setCreated(null)}>{s.done}</Button></DialogFooter></SafeDialogContent></Dialog></div></RequirePerm>;
 }

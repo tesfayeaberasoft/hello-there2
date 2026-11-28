@@ -86,7 +86,8 @@ describe("Baja sample data & strict tenant isolation", () => {
     expect(db.tasks).toHaveLength(seed.tasks.length);
     expect(db.announcements).toHaveLength(seed.announcements.length);
     expect(db.notifications).toHaveLength(seed.notifications.length);
-    expect(db.departments).toHaveLength(seed.departments.length);
+    for (const d of seed.departments) expect(db.departments.some(x => x.id === d.id)).toBe(true);
+    expect(new Set(db.departments.map(d => d.standardKey).filter(Boolean)).size).toBe(9);
     expect(db.mezmurs).toHaveLength(seed.mezmurs.length);
     expect(localStorage.getItem(tenantDbKey("baja"))).not.toBeNull();
   });
@@ -109,7 +110,8 @@ describe("Baja sample data & strict tenant isolation", () => {
       expect(data.tasks).toHaveLength(0);
       expect(data.announcements).toHaveLength(0);
       expect(data.notifications).toHaveLength(0);
-      expect(data.departments).toHaveLength(0);
+      expect(data.departments.some(d => seed.departments.some(x => x.id === d.id))).toBe(false);
+      expect(data.departments).toHaveLength(9);
       expect(data.mezmurs).toHaveLength(0);
       expect(data.classes).toHaveLength(3);
       expect(data.classes.every((c) => c.teacherIds.length === 0)).toBe(true);

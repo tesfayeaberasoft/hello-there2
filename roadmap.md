@@ -1,5 +1,18 @@
 # SSMS Roadmap
 
+## v1.2 Phase 1
+- [ ] Tenant department configuration and independent Mezmur/Arts units
+- [ ] Tenant educational divisions/levels and historical class/student links
+- [ ] Expanded organizational roles and grouped navigation
+- [ ] Versioned migration, regression tests, and desktop/tablet/phone verification
+
+
+- [ ] Audit every app modal for viewport-safe fields/actions and fix any remaining overflow without changing settled records or permissions
+
+- [x] Make Register/Edit School modals viewport-safe with fixed actions, scrollable fields, responsive columns, and device verification
+
+- [x] Unify every tenant login into the Woliso two-column layout with isolated logo/background rendering and regression verification
+
 - [ ] Add compressed per-school logo/background uploads, isolated IndexedDB persistence, login/header display, and regression verification
 
 - [ ] Fix school-root redirects and verify registered/updated schools and assigned managers survive direct navigation and reload

@@ -24,8 +24,11 @@ import { Route as AuthenticatedClassesRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDepartmentsRouteImport } from './routes/_authenticated/departments'
 import { Route as AuthenticatedDevelopmentRouteImport } from './routes/_authenticated/development'
+import { Route as AuthenticatedDivisionsRouteImport } from './routes/_authenticated/divisions'
+import { Route as AuthenticatedEducationRouteImport } from './routes/_authenticated/education'
 import { Route as AuthenticatedEventsRouteImport } from './routes/_authenticated/events'
 import { Route as AuthenticatedFinanceRouteImport } from './routes/_authenticated/finance'
+import { Route as AuthenticatedMembershipRouteImport } from './routes/_authenticated/membership'
 import { Route as AuthenticatedMezmurRouteImport } from './routes/_authenticated/mezmur'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
@@ -42,8 +45,11 @@ import { Route as SchoolSlugAuthedClassesRouteImport } from './routes/$schoolSlu
 import { Route as SchoolSlugAuthedDashboardRouteImport } from './routes/$schoolSlug/_authed/dashboard'
 import { Route as SchoolSlugAuthedDepartmentsRouteImport } from './routes/$schoolSlug/_authed/departments'
 import { Route as SchoolSlugAuthedDevelopmentRouteImport } from './routes/$schoolSlug/_authed/development'
+import { Route as SchoolSlugAuthedDivisionsRouteImport } from './routes/$schoolSlug/_authed/divisions'
+import { Route as SchoolSlugAuthedEducationRouteImport } from './routes/$schoolSlug/_authed/education'
 import { Route as SchoolSlugAuthedEventsRouteImport } from './routes/$schoolSlug/_authed/events'
 import { Route as SchoolSlugAuthedFinanceRouteImport } from './routes/$schoolSlug/_authed/finance'
+import { Route as SchoolSlugAuthedMembershipRouteImport } from './routes/$schoolSlug/_authed/membership'
 import { Route as SchoolSlugAuthedMezmurRouteImport } from './routes/$schoolSlug/_authed/mezmur'
 import { Route as SchoolSlugAuthedNotificationsRouteImport } from './routes/$schoolSlug/_authed/notifications'
 import { Route as SchoolSlugAuthedProfileRouteImport } from './routes/$schoolSlug/_authed/profile'
@@ -132,6 +138,16 @@ const AuthenticatedDevelopmentRoute =
     path: '/development',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedDivisionsRoute = AuthenticatedDivisionsRouteImport.update({
+  id: '/divisions',
+  path: '/divisions',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedEducationRoute = AuthenticatedEducationRouteImport.update({
+  id: '/education',
+  path: '/education',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedEventsRoute = AuthenticatedEventsRouteImport.update({
   id: '/events',
   path: '/events',
@@ -140,6 +156,11 @@ const AuthenticatedEventsRoute = AuthenticatedEventsRouteImport.update({
 const AuthenticatedFinanceRoute = AuthenticatedFinanceRouteImport.update({
   id: '/finance',
   path: '/finance',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMembershipRoute = AuthenticatedMembershipRouteImport.update({
+  id: '/membership',
+  path: '/membership',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedMezmurRoute = AuthenticatedMezmurRouteImport.update({
@@ -228,6 +249,18 @@ const SchoolSlugAuthedDevelopmentRoute =
     path: '/development',
     getParentRoute: () => SchoolSlugAuthedRoute,
   } as any)
+const SchoolSlugAuthedDivisionsRoute =
+  SchoolSlugAuthedDivisionsRouteImport.update({
+    id: '/divisions',
+    path: '/divisions',
+    getParentRoute: () => SchoolSlugAuthedRoute,
+  } as any)
+const SchoolSlugAuthedEducationRoute =
+  SchoolSlugAuthedEducationRouteImport.update({
+    id: '/education',
+    path: '/education',
+    getParentRoute: () => SchoolSlugAuthedRoute,
+  } as any)
 const SchoolSlugAuthedEventsRoute = SchoolSlugAuthedEventsRouteImport.update({
   id: '/events',
   path: '/events',
@@ -238,6 +271,12 @@ const SchoolSlugAuthedFinanceRoute = SchoolSlugAuthedFinanceRouteImport.update({
   path: '/finance',
   getParentRoute: () => SchoolSlugAuthedRoute,
 } as any)
+const SchoolSlugAuthedMembershipRoute =
+  SchoolSlugAuthedMembershipRouteImport.update({
+    id: '/membership',
+    path: '/membership',
+    getParentRoute: () => SchoolSlugAuthedRoute,
+  } as any)
 const SchoolSlugAuthedMezmurRoute = SchoolSlugAuthedMezmurRouteImport.update({
   id: '/mezmur',
   path: '/mezmur',
@@ -313,8 +352,11 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/departments': typeof AuthenticatedDepartmentsRoute
   '/development': typeof AuthenticatedDevelopmentRoute
+  '/divisions': typeof AuthenticatedDivisionsRoute
+  '/education': typeof AuthenticatedEducationRoute
   '/events': typeof AuthenticatedEventsRoute
   '/finance': typeof AuthenticatedFinanceRoute
+  '/membership': typeof AuthenticatedMembershipRoute
   '/mezmur': typeof AuthenticatedMezmurRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -332,8 +374,11 @@ export interface FileRoutesByFullPath {
   '/$schoolSlug/dashboard': typeof SchoolSlugAuthedDashboardRoute
   '/$schoolSlug/departments': typeof SchoolSlugAuthedDepartmentsRoute
   '/$schoolSlug/development': typeof SchoolSlugAuthedDevelopmentRoute
+  '/$schoolSlug/divisions': typeof SchoolSlugAuthedDivisionsRoute
+  '/$schoolSlug/education': typeof SchoolSlugAuthedEducationRoute
   '/$schoolSlug/events': typeof SchoolSlugAuthedEventsRoute
   '/$schoolSlug/finance': typeof SchoolSlugAuthedFinanceRoute
+  '/$schoolSlug/membership': typeof SchoolSlugAuthedMembershipRoute
   '/$schoolSlug/mezmur': typeof SchoolSlugAuthedMezmurRoute
   '/$schoolSlug/notifications': typeof SchoolSlugAuthedNotificationsRoute
   '/$schoolSlug/profile': typeof SchoolSlugAuthedProfileRoute
@@ -359,8 +404,11 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/departments': typeof AuthenticatedDepartmentsRoute
   '/development': typeof AuthenticatedDevelopmentRoute
+  '/divisions': typeof AuthenticatedDivisionsRoute
+  '/education': typeof AuthenticatedEducationRoute
   '/events': typeof AuthenticatedEventsRoute
   '/finance': typeof AuthenticatedFinanceRoute
+  '/membership': typeof AuthenticatedMembershipRoute
   '/mezmur': typeof AuthenticatedMezmurRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -376,8 +424,11 @@ export interface FileRoutesByTo {
   '/$schoolSlug/dashboard': typeof SchoolSlugAuthedDashboardRoute
   '/$schoolSlug/departments': typeof SchoolSlugAuthedDepartmentsRoute
   '/$schoolSlug/development': typeof SchoolSlugAuthedDevelopmentRoute
+  '/$schoolSlug/divisions': typeof SchoolSlugAuthedDivisionsRoute
+  '/$schoolSlug/education': typeof SchoolSlugAuthedEducationRoute
   '/$schoolSlug/events': typeof SchoolSlugAuthedEventsRoute
   '/$schoolSlug/finance': typeof SchoolSlugAuthedFinanceRoute
+  '/$schoolSlug/membership': typeof SchoolSlugAuthedMembershipRoute
   '/$schoolSlug/mezmur': typeof SchoolSlugAuthedMezmurRoute
   '/$schoolSlug/notifications': typeof SchoolSlugAuthedNotificationsRoute
   '/$schoolSlug/profile': typeof SchoolSlugAuthedProfileRoute
@@ -406,8 +457,11 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/departments': typeof AuthenticatedDepartmentsRoute
   '/_authenticated/development': typeof AuthenticatedDevelopmentRoute
+  '/_authenticated/divisions': typeof AuthenticatedDivisionsRoute
+  '/_authenticated/education': typeof AuthenticatedEducationRoute
   '/_authenticated/events': typeof AuthenticatedEventsRoute
   '/_authenticated/finance': typeof AuthenticatedFinanceRoute
+  '/_authenticated/membership': typeof AuthenticatedMembershipRoute
   '/_authenticated/mezmur': typeof AuthenticatedMezmurRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
@@ -425,8 +479,11 @@ export interface FileRoutesById {
   '/$schoolSlug/_authed/dashboard': typeof SchoolSlugAuthedDashboardRoute
   '/$schoolSlug/_authed/departments': typeof SchoolSlugAuthedDepartmentsRoute
   '/$schoolSlug/_authed/development': typeof SchoolSlugAuthedDevelopmentRoute
+  '/$schoolSlug/_authed/divisions': typeof SchoolSlugAuthedDivisionsRoute
+  '/$schoolSlug/_authed/education': typeof SchoolSlugAuthedEducationRoute
   '/$schoolSlug/_authed/events': typeof SchoolSlugAuthedEventsRoute
   '/$schoolSlug/_authed/finance': typeof SchoolSlugAuthedFinanceRoute
+  '/$schoolSlug/_authed/membership': typeof SchoolSlugAuthedMembershipRoute
   '/$schoolSlug/_authed/mezmur': typeof SchoolSlugAuthedMezmurRoute
   '/$schoolSlug/_authed/notifications': typeof SchoolSlugAuthedNotificationsRoute
   '/$schoolSlug/_authed/profile': typeof SchoolSlugAuthedProfileRoute
@@ -454,8 +511,11 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/departments'
     | '/development'
+    | '/divisions'
+    | '/education'
     | '/events'
     | '/finance'
+    | '/membership'
     | '/mezmur'
     | '/notifications'
     | '/profile'
@@ -473,8 +533,11 @@ export interface FileRouteTypes {
     | '/$schoolSlug/dashboard'
     | '/$schoolSlug/departments'
     | '/$schoolSlug/development'
+    | '/$schoolSlug/divisions'
+    | '/$schoolSlug/education'
     | '/$schoolSlug/events'
     | '/$schoolSlug/finance'
+    | '/$schoolSlug/membership'
     | '/$schoolSlug/mezmur'
     | '/$schoolSlug/notifications'
     | '/$schoolSlug/profile'
@@ -500,8 +563,11 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/departments'
     | '/development'
+    | '/divisions'
+    | '/education'
     | '/events'
     | '/finance'
+    | '/membership'
     | '/mezmur'
     | '/notifications'
     | '/profile'
@@ -517,8 +583,11 @@ export interface FileRouteTypes {
     | '/$schoolSlug/dashboard'
     | '/$schoolSlug/departments'
     | '/$schoolSlug/development'
+    | '/$schoolSlug/divisions'
+    | '/$schoolSlug/education'
     | '/$schoolSlug/events'
     | '/$schoolSlug/finance'
+    | '/$schoolSlug/membership'
     | '/$schoolSlug/mezmur'
     | '/$schoolSlug/notifications'
     | '/$schoolSlug/profile'
@@ -546,8 +615,11 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/departments'
     | '/_authenticated/development'
+    | '/_authenticated/divisions'
+    | '/_authenticated/education'
     | '/_authenticated/events'
     | '/_authenticated/finance'
+    | '/_authenticated/membership'
     | '/_authenticated/mezmur'
     | '/_authenticated/notifications'
     | '/_authenticated/profile'
@@ -565,8 +637,11 @@ export interface FileRouteTypes {
     | '/$schoolSlug/_authed/dashboard'
     | '/$schoolSlug/_authed/departments'
     | '/$schoolSlug/_authed/development'
+    | '/$schoolSlug/_authed/divisions'
+    | '/$schoolSlug/_authed/education'
     | '/$schoolSlug/_authed/events'
     | '/$schoolSlug/_authed/finance'
+    | '/$schoolSlug/_authed/membership'
     | '/$schoolSlug/_authed/mezmur'
     | '/$schoolSlug/_authed/notifications'
     | '/$schoolSlug/_authed/profile'
@@ -697,6 +772,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDevelopmentRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/divisions': {
+      id: '/_authenticated/divisions'
+      path: '/divisions'
+      fullPath: '/divisions'
+      preLoaderRoute: typeof AuthenticatedDivisionsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/education': {
+      id: '/_authenticated/education'
+      path: '/education'
+      fullPath: '/education'
+      preLoaderRoute: typeof AuthenticatedEducationRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/events': {
       id: '/_authenticated/events'
       path: '/events'
@@ -709,6 +798,13 @@ declare module '@tanstack/react-router' {
       path: '/finance'
       fullPath: '/finance'
       preLoaderRoute: typeof AuthenticatedFinanceRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/membership': {
+      id: '/_authenticated/membership'
+      path: '/membership'
+      fullPath: '/membership'
+      preLoaderRoute: typeof AuthenticatedMembershipRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/mezmur': {
@@ -823,6 +919,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SchoolSlugAuthedDevelopmentRouteImport
       parentRoute: typeof SchoolSlugAuthedRoute
     }
+    '/$schoolSlug/_authed/divisions': {
+      id: '/$schoolSlug/_authed/divisions'
+      path: '/divisions'
+      fullPath: '/$schoolSlug/divisions'
+      preLoaderRoute: typeof SchoolSlugAuthedDivisionsRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/$schoolSlug/_authed/education': {
+      id: '/$schoolSlug/_authed/education'
+      path: '/education'
+      fullPath: '/$schoolSlug/education'
+      preLoaderRoute: typeof SchoolSlugAuthedEducationRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
     '/$schoolSlug/_authed/events': {
       id: '/$schoolSlug/_authed/events'
       path: '/events'
@@ -835,6 +945,13 @@ declare module '@tanstack/react-router' {
       path: '/finance'
       fullPath: '/$schoolSlug/finance'
       preLoaderRoute: typeof SchoolSlugAuthedFinanceRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
+    '/$schoolSlug/_authed/membership': {
+      id: '/$schoolSlug/_authed/membership'
+      path: '/membership'
+      fullPath: '/$schoolSlug/membership'
+      preLoaderRoute: typeof SchoolSlugAuthedMembershipRouteImport
       parentRoute: typeof SchoolSlugAuthedRoute
     }
     '/$schoolSlug/_authed/mezmur': {
@@ -926,8 +1043,11 @@ interface SchoolSlugAuthedRouteChildren {
   SchoolSlugAuthedDashboardRoute: typeof SchoolSlugAuthedDashboardRoute
   SchoolSlugAuthedDepartmentsRoute: typeof SchoolSlugAuthedDepartmentsRoute
   SchoolSlugAuthedDevelopmentRoute: typeof SchoolSlugAuthedDevelopmentRoute
+  SchoolSlugAuthedDivisionsRoute: typeof SchoolSlugAuthedDivisionsRoute
+  SchoolSlugAuthedEducationRoute: typeof SchoolSlugAuthedEducationRoute
   SchoolSlugAuthedEventsRoute: typeof SchoolSlugAuthedEventsRoute
   SchoolSlugAuthedFinanceRoute: typeof SchoolSlugAuthedFinanceRoute
+  SchoolSlugAuthedMembershipRoute: typeof SchoolSlugAuthedMembershipRoute
   SchoolSlugAuthedMezmurRoute: typeof SchoolSlugAuthedMezmurRoute
   SchoolSlugAuthedNotificationsRoute: typeof SchoolSlugAuthedNotificationsRoute
   SchoolSlugAuthedProfileRoute: typeof SchoolSlugAuthedProfileRoute
@@ -946,8 +1066,11 @@ const SchoolSlugAuthedRouteChildren: SchoolSlugAuthedRouteChildren = {
   SchoolSlugAuthedDashboardRoute: SchoolSlugAuthedDashboardRoute,
   SchoolSlugAuthedDepartmentsRoute: SchoolSlugAuthedDepartmentsRoute,
   SchoolSlugAuthedDevelopmentRoute: SchoolSlugAuthedDevelopmentRoute,
+  SchoolSlugAuthedDivisionsRoute: SchoolSlugAuthedDivisionsRoute,
+  SchoolSlugAuthedEducationRoute: SchoolSlugAuthedEducationRoute,
   SchoolSlugAuthedEventsRoute: SchoolSlugAuthedEventsRoute,
   SchoolSlugAuthedFinanceRoute: SchoolSlugAuthedFinanceRoute,
+  SchoolSlugAuthedMembershipRoute: SchoolSlugAuthedMembershipRoute,
   SchoolSlugAuthedMezmurRoute: SchoolSlugAuthedMezmurRoute,
   SchoolSlugAuthedNotificationsRoute: SchoolSlugAuthedNotificationsRoute,
   SchoolSlugAuthedProfileRoute: SchoolSlugAuthedProfileRoute,
@@ -985,8 +1108,11 @@ interface AuthenticatedRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDepartmentsRoute: typeof AuthenticatedDepartmentsRoute
   AuthenticatedDevelopmentRoute: typeof AuthenticatedDevelopmentRoute
+  AuthenticatedDivisionsRoute: typeof AuthenticatedDivisionsRoute
+  AuthenticatedEducationRoute: typeof AuthenticatedEducationRoute
   AuthenticatedEventsRoute: typeof AuthenticatedEventsRoute
   AuthenticatedFinanceRoute: typeof AuthenticatedFinanceRoute
+  AuthenticatedMembershipRoute: typeof AuthenticatedMembershipRoute
   AuthenticatedMezmurRoute: typeof AuthenticatedMezmurRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
@@ -1005,8 +1131,11 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDepartmentsRoute: AuthenticatedDepartmentsRoute,
   AuthenticatedDevelopmentRoute: AuthenticatedDevelopmentRoute,
+  AuthenticatedDivisionsRoute: AuthenticatedDivisionsRoute,
+  AuthenticatedEducationRoute: AuthenticatedEducationRoute,
   AuthenticatedEventsRoute: AuthenticatedEventsRoute,
   AuthenticatedFinanceRoute: AuthenticatedFinanceRoute,
+  AuthenticatedMembershipRoute: AuthenticatedMembershipRoute,
   AuthenticatedMezmurRoute: AuthenticatedMezmurRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
