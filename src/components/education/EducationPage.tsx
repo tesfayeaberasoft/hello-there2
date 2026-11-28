@@ -15,10 +15,13 @@ import { COURSEWORK_MAX, EXAM_MAX, finalScore, findScheduleConflict, rankClass, 
 import type { Gender, TeacherSessionStatus, TeacherStatus, Weekday } from "@/types/models";
 import { t } from "@/i18n";
 import { useUrlTab } from "@/hooks/use-url-tab";
+import { BackToDashboard, OverviewCard, QuickActions, SectionLinks } from "@/components/dept/DeptUi";
+import { ClipboardCheck } from "lucide-react";
 
 const e = t.phase2.education;
 const c = t.phase2.common;
-const TABS = ["teachers", "timetable", "attendance", "scores"] as const;
+const TABS = ["dashboard", "teachers", "timetable", "attendance", "scores"] as const;
+const de = t.phase2.deptNav.education;
 type Tab = (typeof TABS)[number];
 const DAYS: Weekday[] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 const SESSION: TeacherSessionStatus[] = ["completed", "absent", "late"];
@@ -43,7 +46,7 @@ function Education() {
   const manage = useCan("education.manage");
   const activeYear = years.find((y) => y.status === "active") ?? years[0];
   const yearClasses = classes.filter((x) => !activeYear || x.academicYearId === activeYear.id);
-  const [tab, setTab] = useUrlTab(TABS, "teachers");
+  const [tab, setTab] = useUrlTab(TABS, "dashboard");
   const [day, setDay] = useState<Weekday>("sun");
   const [classId, setClassId] = useState(yearClasses[0]?.id ?? "");
   const [teacherEdit, setTeacherEdit] = useState<TeacherDraft | null>(null);
@@ -95,27 +98,62 @@ function Education() {
     toast.success(e.saved); setScoreEdit(null);
   };
 
-  const create: Record<Tab, { label: string; run: () => void }> = {
+  const create: Partial<Record<Tab, { label: string; run: () => void }>> & Record<Exclude<Tab, "dashboard">, { label: string; run: () => void }> = {
     teachers: { label: e.addTeacher, run: () => setTeacherEdit({ fullName: "", phone: "", gender: "M", status: "active", classIds: [], joinDate: today() }) },
     timetable: { label: e.addLesson, run: () => setLessonEdit({ classId: yearClasses[0]?.id ?? "", teacherId: "", subject: "", day, start: "08:00", end: "09:00", room: "" }) },
     attendance: { label: e.record, run: () => setAttEdit({ teacherId: teachers[0]?.id ?? "", date: today(), status: "completed" }) },
     scores: { label: e.addScore, run: () => setScoreEdit({ studentId: "", subject: "", coursework: "", exam: "" }) },
   };
-  const action = create[tab];
+
+  const action = create[tab] ?? create.teachers;
+  const todayDay = DAYS[new Date().getDay()] ?? "sun";
+  const todayLessons = lessons.filter((l) => l.day === todayDay && l.academicYearId === activeYear?.id).sort((a, b) => a.start.localeCompare(b.start));
+  const flagged = summaries.filter((x) => x.sum.flagged);
   const roster = students.filter((s) => s.status === "active" && (s.classId === classId || s.enrollments.some((x) => x.classId === classId)));
 
   return (
     <div className="pb-24 md:pb-6">
-      <PageHeader title={e.title} description={e.description} icon={NotebookPen} actions={manage ? <Button className="tap hidden min-h-11 md:inline-flex" onClick={action.run}><Plus className="h-4 w-4" />{action.label}</Button> : undefined} />
+      {tab !== "dashboard" && <BackToDashboard to="/education" />}
+      <PageHeader title={tab === "dashboard" ? de.home : de[tab]} description={tab === "dashboard" ? e.description : e.views[tab]} icon={NotebookPen} actions={manage && tab !== "dashboard" ? <Button className="tap hidden min-h-11 md:inline-flex" onClick={action.run}><Plus className="h-4 w-4" />{action.label}</Button> : undefined} />
 
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label={e.activeTeachers} value={`${teachers.filter((x) => x.status === "active").length} / ${teachers.length}`} icon={UserRound} />
-        <StatCard label={e.lessons} value={lessons.filter((l) => l.academicYearId === activeYear?.id).length} icon={CalendarClock} />
-        <StatCard label={e.flaggedTeachers} value={summaries.filter((x) => x.sum.flagged).length} icon={AlertTriangle} />
-        <StatCard label={e.scored} value={scoredCount} icon={GraduationCap} />
-      </div>
-
-      <div className="mb-4"><TabPills tabs={TABS} value={tab} onChange={setTab} label={e.title} labels={e.tabs} /></div>
+      {tab === "dashboard" && (
+        <>
+          <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard label={e.activeTeachers} value={`${teachers.filter((x) => x.status === "active").length} / ${teachers.length}`} icon={UserRound} />
+            <StatCard label={e.lessons} value={lessons.filter((l) => l.academicYearId === activeYear?.id).length} icon={CalendarClock} />
+            <StatCard label={e.flaggedTeachers} value={flagged.length} icon={AlertTriangle} />
+            <StatCard label={e.scored} value={scoredCount} icon={GraduationCap} />
+          </div>
+          {manage && <QuickActions actions={[
+            { label: e.quick.teacher, icon: UserRound, run: create.teachers.run },
+            { label: e.quick.lesson, icon: CalendarClock, run: create.timetable.run },
+            { label: e.quick.attendance, icon: ClipboardCheck, run: create.attendance.run },
+            { label: e.quick.score, icon: GraduationCap, run: create.scores.run },
+          ]} />}
+          <div className="mb-5 grid gap-3 lg:grid-cols-2">
+            <OverviewCard title={e.todayLessons}>
+              {todayLessons.length === 0 ? <p className="text-sm text-muted-foreground">{e.noToday}</p> : (
+                <ul className="space-y-2">{todayLessons.slice(0, 5).map((l) => (
+                  <li key={l.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 text-sm"><span className="font-semibold text-navy">{l.start}–{l.end}</span><span className="min-w-0 truncate">{l.subject} · {cName(l.classId)} · {tName(l.teacherId)}</span></li>
+                ))}</ul>
+              )}
+            </OverviewCard>
+            <OverviewCard title={e.flaggedList}>
+              {flagged.length === 0 ? <p className="text-sm text-muted-foreground">{e.noFlagged}</p> : (
+                <ul className="space-y-2">{flagged.slice(0, 5).map(({ tc, sum }) => (
+                  <li key={tc.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 text-sm"><span className="min-w-0 truncate">{tc.fullName}</span><StatusBadge label={`${e.absent}: ${sum.absent}`} tone="danger" /></li>
+                ))}</ul>
+              )}
+            </OverviewCard>
+          </div>
+          <SectionLinks to="/education" items={[
+            { tab: "teachers", label: de.teachers, hint: e.views.teachers, icon: UserRound },
+            { tab: "timetable", label: de.timetable, hint: e.views.timetable, icon: CalendarClock },
+            { tab: "attendance", label: de.attendance, hint: e.views.attendance, icon: ClipboardCheck },
+            { tab: "scores", label: de.scores, hint: e.views.scores, icon: GraduationCap },
+          ]} />
+        </>
+      )}
 
       {tab === "teachers" && (
         <Records headers={[e.name, e.code, e.classes, e.status]} emptyTitle={e.noTeachers}
@@ -157,7 +195,7 @@ function Education() {
         </>
       )}
 
-      {manage && <Fab label={action.label} onClick={action.run} />}
+      {manage && tab !== "dashboard" && <Fab label={action.label} onClick={action.run} />}
 
       {teacherEdit && (
         <Editor title={teacherEdit.id ? e.editTeacher : e.addTeacher} close={() => setTeacherEdit(null)} submit={saveTeacher} busy={false}>

@@ -10,17 +10,23 @@ import { RequirePerm } from "@/components/common/RequirePerm";
 import { SearchInput } from "@/components/common/SearchInput";
 import { Fab } from "@/components/common/Fab";
 import { Button } from "@/components/ui/button";
-import { Editor, Pick, Records, TabPills, Text, selectClass } from "@/components/finance/ModuleUi";
+import { Editor, Pick, Records, Text, selectClass } from "@/components/finance/ModuleUi";
 import { StudentFields, newStudent, validStudent, CopyUsername } from "@/components/students/StudentProfile";
 import { Field } from "@/components/common/Field";
 import { followUpReasons, hasLoginAccount, membershipKpis, participationRate, studentAttendance } from "@/lib/rules/membership";
 import type { Student, StudentStatus } from "@/types/models";
 import { t } from "@/i18n";
 import { useUrlTab } from "@/hooks/use-url-tab";
+import { useNavigate } from "@tanstack/react-router";
+import { useScopedPath } from "@/hooks/use-scoped-path";
+import { BackToDashboard, OverviewCard, QuickActions, SectionLinks } from "@/components/dept/DeptUi";
+import { ClipboardCheck } from "lucide-react";
 
 const m = t.phase2.membership;
 const c = t.phase2.common;
-const TABS = ["members", "followUp", "roles"] as const;
+const TABS = ["dashboard", "members", "followUp", "roles"] as const;
+const dm = t.phase2.deptNav.membership;
+const TITLES = { members: dm.register, followUp: dm.followUp, roles: dm.roles } as const;
 type Tab = (typeof TABS)[number];
 const STATUSES: StudentStatus[] = ["active", "inactive", "transferred", "graduated"];
 const TONE = { active: "success", inactive: "muted", transferred: "info", graduated: "gold" } as const;
@@ -37,11 +43,14 @@ function Membership() {
   const classes = useDb((s) => s.classes);
   const departments = useDb((s) => s.departments);
   const manage = useCan("membership.manage");
-  const [tab, setTab] = useUrlTab(TABS, "members");
+  const [tab, setTab] = useUrlTab(TABS, "dashboard");
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<"" | StudentStatus>("");
   const [editing, setEditing] = useState<{ id?: string; value: NewStudent } | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
+  const [loginPick, setLoginPick] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const scope = useScopedPath();
   const [roleEdit, setRoleEdit] = useState<{ id?: string; studentId: string; departmentId: string; roleTitle: string; held: string; attended: string; since: string } | null>(null);
 
   const kpis = useMemo(() => membershipKpis(students, sessions, holders), [students, sessions, holders]);
@@ -86,23 +95,43 @@ function Membership() {
 
   return (
     <div className="pb-24 md:pb-6">
-      <PageHeader title={m.title} description={m.description} icon={Contact} actions={manage ? (
-        <>
-          <Button className="tap hidden min-h-11 md:inline-flex" onClick={openNew}><Plus className="h-4 w-4" />{m.register}</Button>
-          <Button variant="outline" className="tap hidden min-h-11 md:inline-flex" onClick={newRole}>{m.addRole}</Button>
-        </>
+      {tab !== "dashboard" && <BackToDashboard to="/membership" />}
+      <PageHeader title={tab === "dashboard" ? dm.home : TITLES[tab]} description={tab === "dashboard" ? m.description : m.views[tab]} icon={Contact} actions={manage && tab !== "dashboard" ? (
+        <Button className="tap hidden min-h-11 md:inline-flex" onClick={tab === "roles" ? newRole : openNew}><Plus className="h-4 w-4" />{tab === "roles" ? m.addRole : m.register}</Button>
       ) : undefined} />
 
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label={m.total} value={kpis.total} icon={Users} />
-        <StatCard label={m.activeInactive} value={`${kpis.active} / ${kpis.inactive}`} icon={UserCheck} />
-        <StatCard label={m.transferredGraduated} value={`${kpis.transferred} / ${kpis.graduated}`} icon={ArrowRightLeft} />
-        <StatCard label={m.roleHolders} value={kpis.roleHolders} icon={UsersRound} />
-        <StatCard label={m.regular} value={kpis.regular} icon={UserCheck} />
-        <StatCard label={m.followUp} value={kpis.followUp} icon={AlertTriangle} className="col-span-2 lg:col-span-3" />
-      </div>
-
-      <div className="mb-4"><TabPills tabs={TABS} value={tab} onChange={setTab} label={m.title} labels={m.tabs} /></div>
+      {tab === "dashboard" && (
+        <>
+          <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard label={m.total} value={kpis.total} icon={Users} />
+            <StatCard label={m.activeInactive} value={`${kpis.active} / ${kpis.inactive}`} icon={UserCheck} />
+            <StatCard label={m.transferredGraduated} value={`${kpis.transferred} / ${kpis.graduated}`} icon={ArrowRightLeft} />
+            <StatCard label={m.roleHolders} value={kpis.roleHolders} icon={UsersRound} />
+            <StatCard label={m.regular} value={kpis.regular} icon={UserCheck} />
+            <StatCard label={m.followUp} value={kpis.followUp} icon={AlertTriangle} className="col-span-2 lg:col-span-3" />
+          </div>
+          {manage && <QuickActions actions={[
+            { label: m.quick.register, icon: Plus, run: openNew },
+            { label: m.quick.login, icon: KeyRound, run: () => setLoginPick("") },
+            { label: m.quick.attendance, icon: ClipboardCheck, run: () => void navigate({ to: scope("/attendance") as never }) },
+            { label: m.quick.role, icon: UsersRound, run: newRole },
+          ]} />}
+          <div className="mb-5">
+            <OverviewCard title={m.recentFollowUp}>
+              {followUp.length === 0 ? <p className="text-sm text-muted-foreground">{m.noFollowUp}</p> : (
+                <ul className="space-y-2">{followUp.slice(0, 5).map(({ s, reasons }) => (
+                  <li key={s.id}><button type="button" onClick={() => setDetail(s.id)} className="tap grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg text-left text-sm hover:bg-accent"><span className="min-w-0 truncate">{s.fullName}</span><span className="max-w-[60%] text-right text-xs text-destructive">{reasons.map((r) => m.reasons[r]).join("፣ ")}</span></button></li>
+                ))}</ul>
+              )}
+            </OverviewCard>
+          </div>
+          <SectionLinks to="/membership" items={[
+            { tab: "members", label: dm.register, hint: m.views.members, icon: Users },
+            { tab: "followUp", label: dm.followUp, hint: m.views.followUp, icon: AlertTriangle },
+            { tab: "roles", label: dm.roles, hint: m.views.roles, icon: UsersRound },
+          ]} />
+        </>
+      )}
 
       {tab === "members" && (
         <>
@@ -154,7 +183,7 @@ function Membership() {
         />
       )}
 
-      {manage && <Fab label={tab === "roles" ? m.addRole : m.register} onClick={tab === "roles" ? newRole : openNew} />}
+      {manage && tab !== "dashboard" && <Fab label={tab === "roles" ? m.addRole : m.register} onClick={tab === "roles" ? newRole : openNew} />}
 
       {editing && (
         <Editor title={editing.id ? m.edit : m.register} close={() => setEditing(null)} submit={save} busy={false}>
@@ -164,6 +193,13 @@ function Membership() {
       )}
 
       {detail && <MemberDetail id={detail} manage={manage} close={() => setDetail(null)} className={className} onEdit={(s) => { setDetail(null); setEditing({ id: s.id, value: toNew(s) }); }} />}
+
+      {loginPick !== null && (
+        <Editor title={m.quick.login} close={() => setLoginPick(null)} submit={() => { if (!loginPick) { toast.error(t.validation.required); return; } setDetail(loginPick); setLoginPick(null); }} busy={false}>
+          <p className="rounded-xl bg-accent p-3 text-sm text-navy">{m.createLoginHint}</p>
+          {(() => { const opts = students.filter((s) => s.status === "active" && !hasLoginAccount(s.id, users)); return opts.length === 0 ? <p className="text-sm text-muted-foreground">{m.allHaveLogin}</p> : <Pick label={m.pickStudent} value={loginPick} onChange={setLoginPick} options={opts.map((s) => ({ id: s.id, name: `${s.fullName} (${s.code})` }))} />; })()}
+        </Editor>
+      )}
 
       {roleEdit && (
         <Editor title={roleEdit.id ? m.role : m.addRole} close={() => setRoleEdit(null)} submit={saveRole} busy={false}>
