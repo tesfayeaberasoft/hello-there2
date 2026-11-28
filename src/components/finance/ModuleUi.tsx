@@ -20,9 +20,9 @@ export function Action({children,onClick,disabled=false}: {children:ReactNode;on
 
 /** Create/edit form: centered modal on tablet/desktop, bottom sheet on phones. */
 export function Editor({title,close,submit,busy,children}: {title:string;close:()=>void;submit:()=>Promise<void>|void;busy:boolean;children:ReactNode}) {
- return <Dialog open onOpenChange={v=>{if(!v&&!busy)close();}}><DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto"><DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{f.formHint}</DialogDescription></DialogHeader>
- <form className="space-y-4" onSubmit={e=>{e.preventDefault();if(!busy)void submit();}}>{children}
- <div className="sticky bottom-0 z-10 -mx-4 flex gap-2 border-t bg-card px-4 py-3 md:static md:mx-0 md:justify-end md:border-0 md:p-0"><Button type="button" variant="outline" className="tap min-h-11 flex-1 md:flex-none" disabled={busy} onClick={close}>{f.cancel}</Button><Button className="tap min-h-11 flex-1 md:flex-none" disabled={busy}>{busy?f.saving:f.save}</Button></div></form></DialogContent></Dialog>;
+ return <Dialog open onOpenChange={v=>{if(!v&&!busy)close();}}><DialogContent className="flex max-h-[90vh] w-[calc(100%-2rem)] max-w-xl flex-col gap-0 overflow-hidden p-0"><DialogHeader className="shrink-0 border-b px-5 py-4 text-left"><DialogTitle>{title}</DialogTitle><DialogDescription>{f.formHint}</DialogDescription></DialogHeader>
+ <form className="flex min-h-0 flex-1 flex-col" onSubmit={e=>{e.preventDefault();if(!busy)void submit();}}><div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">{children}</div>
+ <div className="flex shrink-0 gap-2 border-t bg-card px-5 py-3 md:justify-end"><Button type="button" variant="outline" className="tap min-h-11 flex-1 md:flex-none" disabled={busy} onClick={close}>{f.cancel}</Button><Button className="tap min-h-11 flex-1 md:flex-none" disabled={busy}>{busy?f.saving:f.save}</Button></div></form></DialogContent></Dialog>;
 }
 
 /** Active/idle styles for module tab pills (horizontal scroll on phones). */

@@ -54,6 +54,8 @@ export interface NavItem {
   perm: Permission;
   accent: Accent;
   group: keyof typeof t.nav.groups;
+  /** Optional department section, carried as `?tab=` on the department page. */
+  tab?: string;
 }
 
 export const NAV: NavItem[] = [
@@ -76,6 +78,35 @@ export const NAV: NavItem[] = [
   { key: "admin", to: "/admin", label: t.nav.settings, short: t.nav.settingsShort, icon: Settings, perm: "admin.users", accent: "navy", group: "system" },
 ];
 
+const dm = t.phase2.deptNav.membership;
+const de = t.phase2.deptNav.education;
+
+/** Standalone Membership Department workspace (membership_head only). */
+export const MEMBERSHIP_NAV: NavItem[] = [
+  { key: "m-home", to: "/membership", label: dm.home, short: dm.homeShort, icon: LayoutDashboard, perm: "membership.view", accent: "brand", group: "main" },
+  { key: "m-register", to: "/membership", tab: "members", label: dm.register, short: dm.registerShort, icon: UsersRound, perm: "membership.view", accent: "sky", group: "academic" },
+  { key: "m-attendance", to: "/attendance", label: dm.attendance, short: dm.attendanceShort, icon: ClipboardCheck, perm: "attendance.view", accent: "success", group: "academic" },
+  { key: "m-followup", to: "/membership", tab: "followUp", label: dm.followUp, short: dm.followUpShort, icon: Contact, perm: "membership.view", accent: "rose", group: "academic" },
+  { key: "m-roles", to: "/membership", tab: "roles", label: dm.roles, short: dm.rolesShort, icon: BookOpenCheck, perm: "membership.view", accent: "teal", group: "academic" },
+];
+
+/** Standalone Education & Training Department workspace (education_head only). */
+export const EDUCATION_NAV: NavItem[] = [
+  { key: "e-home", to: "/education", label: de.home, short: de.homeShort, icon: LayoutDashboard, perm: "education.view", accent: "brand", group: "main" },
+  { key: "e-divisions", to: "/divisions", label: de.divisions, short: de.divisionsShort, icon: Layers, perm: "divisions.view", accent: "navy", group: "academic" },
+  { key: "e-teachers", to: "/education", tab: "teachers", label: de.teachers, short: de.teachersShort, icon: UsersRound, perm: "education.view", accent: "sky", group: "academic" },
+  { key: "e-timetable", to: "/education", tab: "timetable", label: de.timetable, short: de.timetableShort, icon: CalendarDays, perm: "education.view", accent: "teal", group: "academic" },
+  { key: "e-attendance", to: "/education", tab: "attendance", label: de.attendance, short: de.attendanceShort, icon: ClipboardCheck, perm: "education.view", accent: "success", group: "academic" },
+  { key: "e-scores", to: "/education", tab: "scores", label: de.scores, short: de.scoresShort, icon: NotebookPen, perm: "education.view", accent: "gold", group: "academic" },
+];
+
+/** Department pages that live in a head's own workspace, never in these roles' menus. */
+const HIDDEN_FOR: Partial<Record<Role, string[]>> = {
+  school_manager: ["membership", "education", "divisions"],
+  manager: ["membership", "education", "divisions"],
+  teacher: ["education", "divisions"],
+};
+
 /** Four thumb-reach shortcuts per role for the mobile bottom bar. */
 const PRIMARY: Record<LegacyRole, string[]> = {
   manager: ["dashboard", "students", "attendance", "finance"],
@@ -88,10 +119,21 @@ const PRIMARY: Record<LegacyRole, string[]> = {
 };
 
 export function navFor(role: Role | undefined): NavItem[] {
-  return NAV.filter((n) => can(role, n.perm));
+  if (role === "membership_head") return MEMBERSHIP_NAV.filter((n) => can(role, n.perm));
+  if (role === "education_head") return EDUCATION_NAV.filter((n) => can(role, n.perm));
+  const hidden = (role && HIDDEN_FOR[role]) || [];
+  return NAV.filter((n) => can(role, n.perm) && !hidden.includes(n.key));
 }
 
 export function primaryNavFor(role: Role | undefined): NavItem[] {
   if (!role) return [];
+  if (role === "membership_head" || role === "education_head") return navFor(role).slice(0, 4);
   return PRIMARY[presentationKey(role)].map((k) => NAV.find((n) => n.key === k)).filter((n): n is NavItem => !!n && can(role, n.perm));
+}
+
+/** Home link for the header logo: department heads return to their own workspace. */
+export function homeNavPath(role: Role | undefined): NavPath {
+  if (role === "membership_head") return "/membership";
+  if (role === "education_head") return "/education";
+  return "/dashboard";
 }

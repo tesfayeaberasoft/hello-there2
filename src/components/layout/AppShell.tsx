@@ -8,7 +8,7 @@ import { NotificationBell } from "./NotificationBell";
 import { SyncDrawer } from "./SyncDrawer";
 import { UserMenu, useAskLogout } from "./UserMenu";
 import { UserAvatar } from "@/components/common/UserAvatar";
-import { NAV, navFor, primaryNavFor, type NavItem } from "./nav-config";
+import { NAV, homeNavPath, navFor, primaryNavFor, type NavItem } from "./nav-config";
 import { useCurrentUser } from "@/hooks/use-session";
 import { useOnline } from "@/hooks/use-online";
 import { unsyncedCount, useSyncQueue } from "@/lib/sync-queue";
@@ -27,12 +27,21 @@ function useBranding() {
 
 function useActive() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const search: Record<string, unknown> = useRouterState({ select: (s) => s.location.search });
+  const tab = search["tab"];
   const scope = useScopedPath();
-  return (to: string) => {
+  return (to: string, itemTab?: string) => {
     const p = scope(to);
-    return pathname === p || pathname.startsWith(`${p}/`);
+    const onPath = pathname === p || pathname.startsWith(`${p}/`);
+    if (!onPath) return false;
+    if (to !== "/membership" && to !== "/education") return true;
+    // Department sections share one page; tell them apart by ?tab= (no tab = department home).
+    return (itemTab ?? "") === (typeof tab === "string" ? tab : "");
   };
 }
+
+/** `?tab=` for department-section links; other links keep a clean URL. */
+const linkSearch = (item: NavItem) => (item.tab ? { tab: item.tab } : {}) as never;
 
 /** Sidebar links. "auto" = icon rail on tablet, full labels on desktop (unless collapsed). */
 function SidebarLinks({ items, collapsed }: { items: NavItem[]; collapsed: boolean }) {
@@ -54,12 +63,13 @@ function SidebarLinks({ items, collapsed }: { items: NavItem[]; collapsed: boole
             )}
             <ul className="space-y-1">
               {list.map((item) => {
-                const active = isActive(item.to);
+                const active = isActive(item.to, item.tab);
                 const Icon = item.icon;
                 return (
                   <li key={item.key}>
                     <Link
                       to={scope(item.to) as NavItem["to"]}
+                      search={linkSearch(item)}
                       title={item.label}
                       aria-current={active ? "page" : undefined}
                       className={cn(
@@ -134,11 +144,12 @@ function MoreSheet({ open, onOpenChange, items }: { open: boolean; onOpenChange:
                   <ul className="grid grid-cols-3 gap-2 min-[400px]:grid-cols-4">
                     {list.map((item) => {
                       const Icon = item.icon;
-                      const active = isActive(item.to);
+                      const active = isActive(item.to, item.tab);
                       return (
                         <li key={item.key}>
                           <Link
                             to={scope(item.to) as NavItem["to"]}
+                      search={linkSearch(item)}
                             onClick={() => onOpenChange(false)}
                             className={cn(
                               "press flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border p-2 text-center text-[11px] font-medium leading-tight transition-colors",
@@ -199,7 +210,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     });
   }, [online, syncNow]);
 
-  const current = NAV.find((n) => isActive(n.to));
+  const current = items.find((n) => isActive(n.to, n.tab)) ?? NAV.find((n) => isActive(n.to));
+  const home = homeNavPath(user?.role);
   const moreActive = !!current && !primary.some((p) => p.key === current.key);
 
   return (
@@ -274,7 +286,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Top app bar (obsidian) */}
         <header className="sticky top-0 z-20 flex h-14 items-center gap-1.5 border-b border-sidebar-border bg-navy-deep/95 px-2 text-navy-foreground backdrop-blur sm:gap-2 sm:px-4 md:h-16 md:px-5">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <Link to={scope("/dashboard") as NavItem["to"]} className="shrink-0" aria-label={t.nav.dashboard}>
+            <Link to={scope(home) as NavItem["to"]} className="shrink-0" aria-label={t.nav.dashboard}>
               <SchoolLogo schoolId={school?.id ?? ""} reference={school?.logo_url ?? ""} className="h-9 w-9" />
             </Link>
             <div className="min-w-0 flex-1">
@@ -303,12 +315,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       <nav className="fixed inset-x-0 bottom-0 z-40 bg-card/95 pb-safe shadow-bar backdrop-blur md:hidden" aria-label={t.nav.menu}>
         <ul className="grid grid-cols-5">
           {primary.map((item) => {
-            const active = isActive(item.to);
+            const active = isActive(item.to, item.tab);
             const Icon = item.icon;
             return (
               <li key={item.key} className="min-w-0">
                 <Link
                   to={scope(item.to) as NavItem["to"]}
+                      search={linkSearch(item)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "press flex min-h-16 flex-col items-center justify-center gap-1 px-0.5 text-[11px] transition-colors",

@@ -16,6 +16,7 @@ import { Field } from "@/components/common/Field";
 import { followUpReasons, hasLoginAccount, membershipKpis, participationRate, studentAttendance } from "@/lib/rules/membership";
 import type { Student, StudentStatus } from "@/types/models";
 import { t } from "@/i18n";
+import { useUrlTab } from "@/hooks/use-url-tab";
 
 const m = t.phase2.membership;
 const c = t.phase2.common;
@@ -36,7 +37,7 @@ function Membership() {
   const classes = useDb((s) => s.classes);
   const departments = useDb((s) => s.departments);
   const manage = useCan("membership.manage");
-  const [tab, setTab] = useState<Tab>("members");
+  const [tab, setTab] = useUrlTab(TABS, "members");
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<"" | StudentStatus>("");
   const [editing, setEditing] = useState<{ id?: string; value: NewStudent } | null>(null);

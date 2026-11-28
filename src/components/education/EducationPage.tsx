@@ -14,6 +14,7 @@ import { Editor, Pick, Records, TabPills, Text, selectClass } from "@/components
 import { COURSEWORK_MAX, EXAM_MAX, finalScore, findScheduleConflict, rankClass, teacherAttendanceSummary, validScore, type ScheduleError } from "@/lib/rules/education";
 import type { Gender, TeacherSessionStatus, TeacherStatus, Weekday } from "@/types/models";
 import { t } from "@/i18n";
+import { useUrlTab } from "@/hooks/use-url-tab";
 
 const e = t.phase2.education;
 const c = t.phase2.common;
@@ -42,7 +43,7 @@ function Education() {
   const manage = useCan("education.manage");
   const activeYear = years.find((y) => y.status === "active") ?? years[0];
   const yearClasses = classes.filter((x) => !activeYear || x.academicYearId === activeYear.id);
-  const [tab, setTab] = useState<Tab>("teachers");
+  const [tab, setTab] = useUrlTab(TABS, "teachers");
   const [day, setDay] = useState<Weekday>("sun");
   const [classId, setClassId] = useState(yearClasses[0]?.id ?? "");
   const [teacherEdit, setTeacherEdit] = useState<TeacherDraft | null>(null);
