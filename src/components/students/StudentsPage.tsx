@@ -20,6 +20,7 @@ import { FilterBar } from "@/components/common/FilterBar";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { ChevronRight, UserPlus } from "lucide-react";
 import { students as s } from "@/i18n/am/students";
+import { t } from "@/i18n";
 import { matchesAny, normalizeAmharic } from "@/lib/amharic-search";
 import { parseCsv, downloadCsv } from "@/lib/export";
 import { rowOpen } from "@/components/common/clickable";
