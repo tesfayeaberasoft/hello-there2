@@ -7,10 +7,10 @@ const keys = (r: Parameters<typeof navFor>[0]) => navFor(r).map((n) => n.key);
 
 describe("role-isolated navigation", () => {
   it("chairperson keeps general menus but not standalone department workspaces", () => {
-    const hidden = ["membership", "education", "divisions", "arts", "communication", "secretary"];
+    const hidden = ["membership", "education", "arts", "communication", "secretary"];
     const expected = NAV.filter((n) => can("school_manager", n.perm) && !hidden.includes(n.key)).map((n) => n.key);
     expect(keys("school_manager")).toEqual(expected);
-    expect(keys("school_manager")).toEqual(expect.arrayContaining(["dashboard", "students", "classes", "attendance", "finance", "assets", "reports", "mezmur", "events", "tasks", "announcements", "departments", "admin"]));
+    expect(keys("school_manager")).toEqual(expect.arrayContaining(["dashboard", "divisions", "students", "classes", "attendance", "finance", "assets", "reports", "mezmur", "events", "tasks", "announcements", "departments", "admin"]));
     for (const k of hidden) expect(keys("school_manager")).not.toContain(k);
   });
   it("teacher has no education or divisions menu", () => {

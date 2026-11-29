@@ -14,9 +14,9 @@ describe("Sunday School domain", () => {
     for (const u of seed.users) for (const id of u.classIds ?? []) expect(ids).toContain(id);
     for (const a of seed.attendanceSessions) expect(ids).toContain(a.classId);
   });
-  it("cannot create a fourth class designation or a duplicate in the same academic year", () => {
+  it("allows custom class designations but rejects duplicates in the same academic year", () => {
     const c = seed.classes[0]; if (!c) throw new Error("missing class");
-    expect(canSaveClass(seed.classes, { ...c, id: "new", name: "ጎልማሶች ክፍል" })).toBe(false);
+    expect(canSaveClass(seed.classes, { ...c, id: "new", name: "ጎልማሶች ክፍል" })).toBe(true);
     expect(canSaveClass(seed.classes, { ...c, id: "new" })).toBe(false);
     expect(canSaveClass(seed.classes, { ...c, id: "new", academicYearId: "ay-2020" })).toBe(true);
   });
@@ -64,7 +64,7 @@ describe("Sunday School domain", () => {
     const out = migrateDbData(data, 2);
     expect(out.classes).toHaveLength(3);
     expect(out.attendanceSessions).toHaveLength(1);
-    expect(out.attendanceSessions[0]?.records).toEqual([{ studentId: "s-1", status: "late" }, { studentId: "s-2", status: "absent" }]);
+    expect(out.attendanceSessions[0]?.records).toEqual([{ studentId: "s-1", status: "late", source: "teacher" }, { studentId: "s-2", status: "absent", source: "teacher" }]);
     expect(out.transactions).toEqual(before.transactions);
     expect(out.accounts).toEqual(before.accounts);
     expect(out.users.map(u => [u.id, u.role, u.active])).toEqual(before.users.map(u => [u.id, u.role, u.active]));

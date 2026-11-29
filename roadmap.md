@@ -1,6 +1,7 @@
 # SSMS Roadmap
 
 ## Current request: architectural and domain workflows
+- [ ] Resume completion directive: finish remaining modal/dynamic form gaps and add regression coverage
 - [ ] Standardize dashboard navigation labels across roles
 - [ ] Membership attendance recording and source-isolated history
 - [ ] Open every dashboard quick action in place

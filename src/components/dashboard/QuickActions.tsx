@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { t } from "@/i18n";
 import { useDb } from "@/stores/db";
 import { useCurrentUser } from "@/hooks/use-session";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/common/AdaptiveDialog";
+import { Dialog, SafeDialogContent, DialogBody, DialogFooter, DialogHeader, DialogTitle, DialogDescription, safeDialog } from "@/components/common/AdaptiveDialog";
 import { DetailGrid } from "@/components/common/DetailGrid";
 import { DateText } from "@/components/common/DateText";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -51,10 +51,11 @@ export function QuickHost({ action, title, onDone, onSwitch }: { action: string;
 function Shell({ title, hint, onDone, children }: { title: string; hint: string; onDone: () => void; children: React.ReactNode }) {
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onDone(); }}>
-      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto">
-        <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{hint}</DialogDescription></DialogHeader>
-        <div className="min-w-0 space-y-5">{children}</div>
-      </DialogContent>
+      <SafeDialogContent>
+        <DialogHeader className={safeDialog.header}><DialogTitle>{title}</DialogTitle><DialogDescription>{hint}</DialogDescription></DialogHeader>
+        <DialogBody className="space-y-5">{children}</DialogBody>
+        <DialogFooter className={safeDialog.footer}><Button variant="outline" onClick={onDone}>{t.actions.close}</Button></DialogFooter>
+      </SafeDialogContent>
     </Dialog>
   );
 }
@@ -94,7 +95,7 @@ function MyAttendance({ onDone }: { onDone: () => void }) {
         <h3 className="text-sm font-semibold text-navy">{d.recentSessions}</h3>
         {recent.length ? (
           <ul className="space-y-2">
-            {recent.map((s) => { const r = s.records.find((x) => x.studentId === id)!; return (
+            {recent.map((s) => { const r = s.records.find((x) => x.studentId === id); if (!r) return null; return (
               <li key={s.id} className="flex min-w-0 items-center gap-3 rounded-xl border p-3">
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-navy"><DateText iso={s.date} /></span><span className="block truncate text-xs text-muted-foreground">{s.sessionName}</span></span>
                 <StatusBadge status={r.status} label={at[r.status]} />
