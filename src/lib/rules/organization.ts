@@ -25,7 +25,7 @@ export function upgradeOrganization(data: Partial<DbData>, tenant_id: string): v
   data.divisions ??= defaults.divisions;
   data.levels ??= defaults.levels;
   data.classes = data.classes?.map(c => {
-    if (c.division_id && c.level_id) return c;
+    if (c.division_id) return c;
     const index = t.domain.classes.findIndex(d => d.level === c.level);
     let division = data.divisions?.find(d => d.id === `division-${index}`);
     if (!division) {
@@ -40,11 +40,11 @@ export function upgradeOrganization(data: Partial<DbData>, tenant_id: string): v
 }
 
 export function classOrganization(c: SchoolClass | undefined): { division_id?: string; level_id?: string } {
-  return c?.division_id && c.level_id ? { division_id: c.division_id, level_id: c.level_id } : {};
+  return c?.division_id ? { division_id: c.division_id, ...(c.level_id ? { level_id: c.level_id } : {}) } : {};
 }
 export function selectableLevel(divisions: EducationalDivision[], levels: EducationalLevel[], divisionId: string, levelId: string, tenantId: string): boolean {
   return divisions.some(d => d.id === divisionId && d.tenant_id === tenantId && d.active && !d.archived)
-    && levels.some(l => l.id === levelId && l.division_id === divisionId && l.tenant_id === tenantId && l.active && !l.archived);
+    && (!levelId || levels.some(l => l.id === levelId && l.division_id === divisionId && l.tenant_id === tenantId && l.active && !l.archived));
 }
 
 export function organizationError(data: Pick<DbData, "departments" | "divisions" | "levels" | "users">, change: OrganizationChange, tenantId: string): string | null {

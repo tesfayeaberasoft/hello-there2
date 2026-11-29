@@ -3,9 +3,13 @@ import { DEFAULT_TENANT_SLUG } from "./tenant-data";
 
 const NON_TENANT_SEGMENTS = new Set([...RESERVED_SLUGS, "announcements", "development"]);
 
-export type SchoolHome = "/$schoolSlug/dashboard" | "/$schoolSlug/membership" | "/$schoolSlug/education";
+export type SchoolHome = "/$schoolSlug/mezmur" | "/$schoolSlug/arts" | "/$schoolSlug/communication" | "/$schoolSlug/secretary" | "/$schoolSlug/dashboard" | "/$schoolSlug/membership" | "/$schoolSlug/education";
 /** Department heads land on their own department page after sign-in; everyone else on the dashboard. */
 export function homeRouteForRole(role: string | undefined): SchoolHome {
+  if (role === "mezmur_head" || role === "mezmur") return "/$schoolSlug/mezmur";
+  if (role === "arts_head") return "/$schoolSlug/arts";
+  if (role === "communication_head") return "/$schoolSlug/communication";
+  if (role === "secretary") return "/$schoolSlug/secretary";
   if (role === "membership_head") return "/$schoolSlug/membership";
   if (role === "education_head") return "/$schoolSlug/education";
   return "/$schoolSlug/dashboard";
@@ -56,6 +60,9 @@ export function legacyAuthedRedirectPath(
 }
 
 const LEGACY_STATIC_SUBPATHS = {
+  "/arts": "/$schoolSlug/arts",
+  "/communication": "/$schoolSlug/communication",
+  "/secretary": "/$schoolSlug/secretary",
   "/admin": "/$schoolSlug/admin",
   "/announcements": "/$schoolSlug/announcements",
   "/assets": "/$schoolSlug/assets",
@@ -69,6 +76,7 @@ const LEGACY_STATIC_SUBPATHS = {
   "/finance": "/$schoolSlug/finance",
   "/membership": "/$schoolSlug/membership",
   "/mezmur": "/$schoolSlug/mezmur",
+  "/mezmur-library": "/$schoolSlug/mezmur-library",
   "/notifications": "/$schoolSlug/notifications",
   "/profile": "/$schoolSlug/profile",
   "/reports": "/$schoolSlug/reports",

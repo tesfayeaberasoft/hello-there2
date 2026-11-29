@@ -1,3 +1,4 @@
+import { phase3 } from "./phase3";
 import { organization } from "./organization";
 import { phase2 } from "./phase2";
 import { common } from "./common";
@@ -17,6 +18,7 @@ export const am = {
   ...common,
   organization,
   phase2,
+  phase3,
   dashboard,
   students,
   attendance,

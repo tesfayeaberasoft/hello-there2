@@ -17,8 +17,9 @@ import { followUpReasons, hasLoginAccount, membershipKpis, participationRate, st
 import type { Student, StudentStatus } from "@/types/models";
 import { t } from "@/i18n";
 import { useUrlTab } from "@/hooks/use-url-tab";
-import { useNavigate } from "@tanstack/react-router";
-import { useScopedPath } from "@/hooks/use-scoped-path";
+import { AttendancePage } from "@/components/attendance/AttendancePage";
+import { attendanceForRole } from "@/lib/rules/attendance";
+
 import { BackToDashboard, OverviewCard, QuickActions, SectionLinks } from "@/components/dept/DeptUi";
 import { ClipboardCheck } from "lucide-react";
 
@@ -37,7 +38,8 @@ export function MembershipPage() {
 
 function Membership() {
   const students = useDb((s) => s.students);
-  const sessions = useDb((s) => s.attendanceSessions);
+  const allSessions = useDb((s) => s.attendanceSessions);
+  const sessions = useMemo(() => attendanceForRole(allSessions, "membership_head"), [allSessions]);
   const holders = useDb((s) => s.roleHolders);
   const users = useDb((s) => s.users);
   const classes = useDb((s) => s.classes);
@@ -49,8 +51,7 @@ function Membership() {
   const [editing, setEditing] = useState<{ id?: string; value: NewStudent } | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const [loginPick, setLoginPick] = useState<string | null>(null);
-  const navigate = useNavigate();
-  const scope = useScopedPath();
+  const [attendanceOpen, setAttendanceOpen] = useState(false);
   const [roleEdit, setRoleEdit] = useState<{ id?: string; studentId: string; departmentId: string; roleTitle: string; held: string; attended: string; since: string } | null>(null);
 
   const kpis = useMemo(() => membershipKpis(students, sessions, holders), [students, sessions, holders]);
@@ -113,7 +114,7 @@ function Membership() {
           {manage && <QuickActions actions={[
             { label: m.quick.register, icon: Plus, run: openNew },
             { label: m.quick.login, icon: KeyRound, run: () => setLoginPick("") },
-            { label: m.quick.attendance, icon: ClipboardCheck, run: () => void navigate({ to: scope("/attendance") as never }) },
+            { label: m.quick.attendance, icon: ClipboardCheck, run: () => setAttendanceOpen(true) },
             { label: m.quick.role, icon: UsersRound, run: newRole },
           ]} />}
           <div className="mb-5">
@@ -185,6 +186,8 @@ function Membership() {
 
       {manage && tab !== "dashboard" && <Fab label={tab === "roles" ? m.addRole : m.register} onClick={tab === "roles" ? newRole : openNew} />}
 
+      {attendanceOpen && <AttendancePage quick={{ action: "record", title: m.quick.attendance, onDone: () => setAttendanceOpen(false) }} />}
+
       {editing && (
         <Editor title={editing.id ? m.edit : m.register} close={() => setEditing(null)} submit={save} busy={false}>
           {!editing.id && <p className="rounded-xl bg-accent p-3 text-sm text-navy">{m.registerHint}</p>}
@@ -225,11 +228,12 @@ function toNew(s: Student): NewStudent {
 function MemberDetail({ id, manage, close, className, onEdit }: { id: string; manage: boolean; close: () => void; className: (id: string) => string; onEdit: (s: Student) => void }) {
   const st = useDb((s) => s.students.find((x) => x.id === id));
   const users = useDb((s) => s.users);
-  const sessions = useDb((s) => s.attendanceSessions);
+  const allSessions = useDb((s) => s.attendanceSessions);
+  const sessions = useMemo(() => attendanceForRole(allSessions, "membership_head"), [allSessions]);
   const [username, setUsername] = useState("");
   const [created, setCreated] = useState<{ username: string; password: string } | null>(null);
   if (!st) return null;
-  const a = studentAttendance(sessions, st.id);
+  const a = studentAttendance(attendanceForRole(sessions, "membership_head"), st.id);
   const has = hasLoginAccount(st.id, users);
   const createLogin = () => {
     const res = useDb.getState().createStudentLogin(st.id, username.trim() || undefined);

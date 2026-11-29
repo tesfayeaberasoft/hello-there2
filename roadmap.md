@@ -1,5 +1,20 @@
 # SSMS Roadmap
 
+## Current request: architectural and domain workflows
+- [ ] Standardize dashboard navigation labels across roles
+- [ ] Membership attendance recording and source-isolated history
+- [ ] Open every dashboard quick action in place
+- [ ] Chairperson oversight of both attendance streams
+- [ ] Custom divisions with optional levels and dynamic assignments
+- [ ] Offline mutation regressions, full tests and signed-in viewport verification
+
+## v1.2 Phase 3
+- [ ] Independent Mezmur and Arts dashboards, records, practices and media
+- [ ] Targeted and scheduled communication workspace
+- [ ] Secretary meetings, minutes, document versions, member files and printable ID cards
+- [ ] Tenant-aware mutations, offline persistence, isolated navigation and sign-in destinations
+- [ ] Regression suite and signed-in desktop/phone verification
+
 ## v1.2 Phase 1
 - [ ] Tenant department configuration and independent Mezmur/Arts units
 - [ ] Tenant educational divisions/levels and historical class/student links
@@ -48,3 +63,14 @@
 - [x] Global audit: clickable rows/cards → detail modals on remaining pages
 - [ ] Dashboard quick actions open their forms in modals on top of the dashboard (all roles)
 - [ ] Compact rows (3–4 columns) everywhere; full details + actions move into the row's detail modal
+
+## Current request: Phase 3 layout stabilization
+- [x] Separate all four executive dashboards from single-purpose subviews and compact records
+- [x] Verify in-place creation/detail dialogs at desktop, 375px and 320px
+- [x] Run full regression suite and inspect automatic build/typecheck results
+
+## Current request: shared navigation and role-menu alignment
+- [x] Separate the shared Mezmur reading library from department management
+- [x] Add Mezmur, Announcements, Events and Tasks to every school role and workspace guard
+- [x] Remove the four standalone department management links from the Chairperson menu
+- [x] Run navigation regressions, full Vitest, automatic typecheck/build and signed-in browser checks

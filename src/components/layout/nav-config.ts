@@ -38,7 +38,11 @@ export type NavPath =
   | "/departments"
   | "/divisions"
   | "/development"
+  | "/arts"
+  | "/communication"
+  | "/secretary"
   | "/mezmur"
+  | "/mezmur-library"
   | "/events"
   | "/tasks"
   | "/announcements"
@@ -72,18 +76,27 @@ export const NAV: NavItem[] = [
   { key: "tasks", to: "/tasks", label: t.nav.tasks, short: t.nav.tasks, icon: ListTodo, perm: "tasks.view", accent: "lime", group: "operations" },
   { key: "departments", to: "/departments", label: t.nav.departments, short: t.nav.departmentsShort, icon: Building2, perm: "departments.view", accent: "navy", group: "community" },
   { key: "development", to: "/development", label: t.nav.development, short: t.nav.development, icon: Sprout, perm: "development.view", accent: "success", group: "community" },
-  { key: "mezmur", to: "/mezmur", label: t.nav.mezmur, short: t.nav.mezmurShort, icon: Music, perm: "mezmur.view", accent: "rose", group: "community" },
+  { key: "mezmur", to: "/mezmur-library", label: t.nav.mezmur, short: t.nav.mezmurShort, icon: Music, perm: "mezmur.library", accent: "rose", group: "community" },
+  { key: "arts", to: "/arts", label:t.phase3.arts, short:t.phase3.arts, icon:NotebookPen, perm:"arts.view", accent:"orange",group:"community" },
+  { key: "communication", to: "/communication", label:t.phase3.communication, short:t.phase3.communication, icon:Megaphone, perm:"communication.view", accent:"brand",group:"community" },
+  { key: "secretary", to: "/secretary", label:t.phase3.secretary, short:t.phase3.secretary, icon:NotebookPen, perm:"secretary.view", accent:"teal",group:"community" },
   { key: "announcements", to: "/announcements", label: t.nav.announcements, short: t.nav.announcementsShort, icon: Megaphone, perm: "announcements.view", accent: "orange", group: "community" },
   { key: "reports", to: "/reports", label: t.nav.reports, short: t.nav.reports, icon: BarChart3, perm: "reports.view", accent: "teal", group: "system" },
   { key: "admin", to: "/admin", label: t.nav.settings, short: t.nav.settingsShort, icon: Settings, perm: "admin.users", accent: "navy", group: "system" },
 ];
+
+export const SHARED_NAV_KEYS = ["mezmur", "announcements", "events", "tasks"] as const;
+
+function sharedNavFor(role: Role): NavItem[] {
+  return NAV.filter((item) => (SHARED_NAV_KEYS as readonly string[]).includes(item.key) && can(role, item.perm));
+}
 
 const dm = t.phase2.deptNav.membership;
 const de = t.phase2.deptNav.education;
 
 /** Standalone Membership Department workspace (membership_head only). */
 export const MEMBERSHIP_NAV: NavItem[] = [
-  { key: "m-home", to: "/membership", label: dm.home, short: dm.homeShort, icon: LayoutDashboard, perm: "membership.view", accent: "brand", group: "main" },
+  { key: "m-home", to: "/membership", label: t.nav.dashboard, short: t.nav.dashboard, icon: LayoutDashboard, perm: "membership.view", accent: "brand", group: "main" },
   { key: "m-register", to: "/membership", tab: "members", label: dm.register, short: dm.registerShort, icon: UsersRound, perm: "membership.view", accent: "sky", group: "academic" },
   { key: "m-attendance", to: "/attendance", label: dm.attendance, short: dm.attendanceShort, icon: ClipboardCheck, perm: "attendance.view", accent: "success", group: "academic" },
   { key: "m-followup", to: "/membership", tab: "followUp", label: dm.followUp, short: dm.followUpShort, icon: Contact, perm: "membership.view", accent: "rose", group: "academic" },
@@ -92,7 +105,7 @@ export const MEMBERSHIP_NAV: NavItem[] = [
 
 /** Standalone Education & Training Department workspace (education_head only). */
 export const EDUCATION_NAV: NavItem[] = [
-  { key: "e-home", to: "/education", label: de.home, short: de.homeShort, icon: LayoutDashboard, perm: "education.view", accent: "brand", group: "main" },
+  { key: "e-home", to: "/education", label: t.nav.dashboard, short: t.nav.dashboard, icon: LayoutDashboard, perm: "education.view", accent: "brand", group: "main" },
   { key: "e-divisions", to: "/divisions", label: de.divisions, short: de.divisionsShort, icon: Layers, perm: "divisions.view", accent: "navy", group: "academic" },
   { key: "e-teachers", to: "/education", tab: "teachers", label: de.teachers, short: de.teachersShort, icon: UsersRound, perm: "education.view", accent: "sky", group: "academic" },
   { key: "e-timetable", to: "/education", tab: "timetable", label: de.timetable, short: de.timetableShort, icon: CalendarDays, perm: "education.view", accent: "teal", group: "academic" },
@@ -102,8 +115,8 @@ export const EDUCATION_NAV: NavItem[] = [
 
 /** Department pages that live in a head's own workspace, never in these roles' menus. */
 const HIDDEN_FOR: Partial<Record<Role, string[]>> = {
-  school_manager: ["membership", "education", "divisions"],
-  manager: ["membership", "education", "divisions"],
+  school_manager: ["membership", "education", "arts", "communication", "secretary"],
+  manager: ["membership", "education", "arts", "communication", "secretary"],
   teacher: ["education", "divisions"],
 };
 
@@ -118,21 +131,39 @@ const PRIMARY: Record<LegacyRole, string[]> = {
   student: ["dashboard", "attendance", "mezmur", "announcements"],
 };
 
+const PHASE3_NAV: Partial<Record<Role,NavItem[]>> = {};
+const deptSections: Array<[Role, NavPath, Permission, Array<[string,string]>]> = [
+  ['mezmur_head','/mezmur','mezmur.view',[['',t.phase3.home],['songs',t.phase3.songs],['practices',t.phase3.practices],['media',t.phase3.media]]],
+  ['arts_head','/arts','arts.view',[['',t.phase3.home],['programs',t.phase3.programs],['rehearsals',t.phase3.rehearsals],['completed',t.phase3.completed]]],
+  ['communication_head','/communication','communication.view',[['',t.phase3.home],['announcements',t.phase3.announcements],['scheduled',t.phase3.scheduled],['history',t.phase3.history]]],
+  ['secretary','/secretary','secretary.view',[['',t.phase3.home],['meetings',t.phase3.meetings],['minutes',t.phase3.minutes],['documents',t.phase3.documents],['members',t.phase3.members]]],
+];
+for (const [role,to,perm,sections] of deptSections) PHASE3_NAV[role]=sections.map(([tab,label],i)=>({key:`${role}-${i}`,to,perm,label:i===0?t.nav.dashboard:label,short:i===0?t.nav.dashboard:label,icon:i===0?LayoutDashboard:i===2?CalendarDays:NotebookPen,accent:'brand',group:i===0?'main':'community',...(tab?{tab}:{})}));
+PHASE3_NAV.mezmur=PHASE3_NAV.mezmur_head??[];
 export function navFor(role: Role | undefined): NavItem[] {
-  if (role === "membership_head") return MEMBERSHIP_NAV.filter((n) => can(role, n.perm));
-  if (role === "education_head") return EDUCATION_NAV.filter((n) => can(role, n.perm));
+  if (role && PHASE3_NAV[role]) {
+    return [...(PHASE3_NAV[role] ?? []).filter((item) => can(role, item.perm)), ...sharedNavFor(role)];
+  }
+  if (role === "membership_head") {
+    return [...MEMBERSHIP_NAV.filter((item) => can(role, item.perm)), ...sharedNavFor(role)];
+  }
+  if (role === "education_head") {
+    return [...EDUCATION_NAV.filter((item) => can(role, item.perm)), ...sharedNavFor(role)];
+  }
   const hidden = (role && HIDDEN_FOR[role]) || [];
   return NAV.filter((n) => can(role, n.perm) && !hidden.includes(n.key));
 }
 
 export function primaryNavFor(role: Role | undefined): NavItem[] {
   if (!role) return [];
+  if(PHASE3_NAV[role]) return navFor(role).slice(0,4);
   if (role === "membership_head" || role === "education_head") return navFor(role).slice(0, 4);
   return PRIMARY[presentationKey(role)].map((k) => NAV.find((n) => n.key === k)).filter((n): n is NavItem => !!n && can(role, n.perm));
 }
 
 /** Home link for the header logo: department heads return to their own workspace. */
 export function homeNavPath(role: Role | undefined): NavPath {
+  if (role && PHASE3_NAV[role]) return PHASE3_NAV[role]?.[0]?.to??"/dashboard";
   if (role === "membership_head") return "/membership";
   if (role === "education_head") return "/education";
   return "/dashboard";

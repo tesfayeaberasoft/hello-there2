@@ -1,14 +1,33 @@
-import type { AttendanceSession, AttendanceStatus } from "@/types/models";
+import type { AttendanceSession, AttendanceSource, AttendanceStatus, Role, SchoolClass, Student } from "@/types/models";
+
+/** Unstamped legacy class sessions belong to teachers, never general membership history. */
+export function attendanceSource(session: Pick<AttendanceSession, "source" | "recordedByRole">): AttendanceSource {
+  return session.source ?? (session.recordedByRole === "membership_head" ? "membership" : "teacher");
+}
+
+export function attendanceForRole(sessions: AttendanceSession[], role: Role | undefined, stream?: AttendanceSource): AttendanceSession[] {
+  const source = role === "membership_head" ? "membership" : role === "teacher" ? "teacher" : stream;
+  return source ? sessions.filter(s => attendanceSource(s) === source) : sessions;
+}
+
+export function attendanceRoster(students: Student[], classes: SchoolClass[], group: string, yearId: string, source: AttendanceSource): Student[] {
+  return students.filter(st => st.status === "active" && (source === "membership"
+    ? group === "membership:all" || (group.startsWith("division:")
+      ? st.division_id === group.slice(9) || classes.some(c => c.id === st.classId && c.division_id === group.slice(9))
+      : st.classId === group)
+    : st.enrollments.some(e => e.classId === group && e.academicYearId === yearId && e.status === "enrolled")));
+}
 
 /** Only one session per class + academic year + date + session name. */
 export function findSessionConflict(
   sessions: AttendanceSession[],
-  key: Pick<AttendanceSession, "classId" | "academicYearId" | "date" | "sessionName">,
+  key: Pick<AttendanceSession, "classId" | "academicYearId" | "date" | "sessionName" | "source">,
   ignoreId?: string,
 ): AttendanceSession | undefined {
   return sessions.find(
     (s) =>
       s.id !== ignoreId &&
+      attendanceSource(s) === attendanceSource(key) &&
       s.classId === key.classId &&
       s.academicYearId === key.academicYearId &&
       s.date === key.date &&

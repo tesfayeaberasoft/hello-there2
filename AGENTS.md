@@ -47,3 +47,7 @@ use the editor.
 - Each school's records persist under their own storage key (`src/lib/rules/tenant-data.ts`); `useDb.activateTenant` swaps datasets in the `/$schoolSlug` layout and the header reads branding from TenantContext, so no school sees another's data or name.
 - Tenant sign-in uses the pure `checkTenantLogin` in `src/lib/rules/login.ts` (users then students, id-or-slug tenant match, stored password with demo fallback for seeded accounts) so the backend can mirror one credential rule.
 - School branding uploads are compressed in Canvas, persisted in IndexedDB with school-id/kind-owned references in the tenant registry, and resolved through an identity-guarded hook; this keeps localStorage small and prevents stale cross-school images while also accepting future HTTPS storage URLs.
+
+- Phase 3 departments use tenant-owned typed records, a schema-driven safe dialog editor, and pure kind-specific rules; migrations preserve legacy source records and the unified REST/IndexedDB pipeline keeps all new writes idempotent.
+- Phase 3 DepartmentPage branches on the URL section: dashboards use bounded overview lists, while subviews alone mount Records and filters; this prevents duplicated management interfaces and preserves sidebar deep links.
+- Print-ready secretary records render through a body-level print portal with tenant-owned branding and QR identity, so app navigation and dialog overlays never print.

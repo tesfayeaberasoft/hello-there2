@@ -1,4 +1,6 @@
-import { Outlet, useNavigate } from "@tanstack/react-router";
+import { workspaceAllows } from "@/lib/rules/phase3";
+import { homeRouteForRole } from "@/lib/rules/tenant-routing";
+import { Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useTenantContext } from "@/context/tenant";
 import { AppShell } from "@/components/layout/AppShell";
 import { LogoMark } from "@/components/brand/Logo";
@@ -10,6 +12,7 @@ import { useEffect, useState } from "react";
 
 export function SuspendedNotice({ slug }: { slug: string }) {
   const navigate = useNavigate();
+  const pathname=useRouterState({select:s=>s.location.pathname});
   const school = useTenantContext()?.school;
   const [hydrated, setHydrated] = useState(false);
   const currentUser = useCurrentUser();
@@ -21,6 +24,8 @@ export function SuspendedNotice({ slug }: { slug: string }) {
       void navigate({ to: "/$schoolSlug/login", params: { schoolSlug: slug }, replace: true });
     }
   }, [hydrated, school?.status, hasSession, currentUser, navigate, slug]);
+
+  useEffect(()=>{if(hydrated&&currentUser&&!workspaceAllows(currentUser.role,pathname)) void navigate({to:homeRouteForRole(currentUser.role),params:{schoolSlug:slug},replace:true});},[hydrated,currentUser,pathname,navigate,slug]);
 
   if (!hydrated) {
     return (
@@ -56,5 +61,6 @@ export function SuspendedNotice({ slug }: { slug: string }) {
     );
   }
 
+  if(!workspaceAllows(currentUser.role,pathname)) return null;
   return <AppShell><Outlet /></AppShell>;
 }

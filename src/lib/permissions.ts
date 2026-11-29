@@ -20,12 +20,17 @@ export type Permission =
   | "assets.manage"
   | "divisions.view"
   | "divisions.manage"
+  | "communication.view"
+  | "communication.manage"
+  | "secretary.view"
+  | "secretary.manage"
   | "arts.view"
   | "arts.manage"
   | "departments.view"
   | "departments.manage"
   | "development.view"
   | "development.manage"
+  | "mezmur.library"
   | "mezmur.view"
   | "mezmur.manage"
   | "events.view"
@@ -45,7 +50,7 @@ export type Permission =
   | "admin.audit"
   | "admin.years";
 
-const ALL_VIEW: Permission[] = ["dashboard.view", "announcements.view", "events.view", "tasks.view"];
+const ALL_VIEW: Permission[] = ["dashboard.view", "mezmur.library", "announcements.view", "events.view", "tasks.view"];
 
 const LEGACY_PERMISSIONS: Record<import("./rules/roles").LegacyRole, Permission[]> = {
   manager: [
@@ -67,6 +72,12 @@ const LEGACY_PERMISSIONS: Record<import("./rules/roles").LegacyRole, Permission[
     "divisions.manage",
     "classes.manage",
     "arts.view",
+    "mezmur.manage",
+    "arts.manage",
+    "communication.view",
+    "communication.manage",
+    "secretary.view",
+    "secretary.manage",
     "development.view",
     "mezmur.view",
     "events.manage",
@@ -107,7 +118,7 @@ const LEGACY_PERMISSIONS: Record<import("./rules/roles").LegacyRole, Permission[
     "mezmur.manage",
     "announcements.create_department",
   ],
-  student: [...ALL_VIEW, "attendance.view", "mezmur.view"],
+  student: [...ALL_VIEW, "attendance.view"],
 };
 
 /** UI permissions for the on-device prototype; platform authority is not a tenant role. */
@@ -115,10 +126,10 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   ...LEGACY_PERMISSIONS,
   system_admin: [],
   school_manager: LEGACY_PERMISSIONS.manager,
-  membership_head: [...ALL_VIEW, "students.view", "students.register", "students.edit", "students.import", "departments.view", "announcements.create_department", "membership.view", "membership.manage", "attendance.view"],
+  membership_head: [...ALL_VIEW, "students.view", "students.register", "students.edit", "students.import", "departments.view", "announcements.create_department", "membership.view", "membership.manage", "attendance.view", "attendance.record"],
   education_head: [...ALL_VIEW, "students.view", "students.edit", "students.promote", "classes.view", "classes.manage", "divisions.view", "divisions.manage", "attendance.view", "attendance.record", "departments.view", "reports.view", "announcements.create_department", "education.view", "education.manage"],
-  communication_head: [...ALL_VIEW, "departments.view", "events.manage", "announcements.create_all", "announcements.create_department"],
-  secretary: [...ALL_VIEW, "departments.view", "reports.view", "tasks.manage", "announcements.create_all"],
+  communication_head: ["communication.view", "communication.manage", ...ALL_VIEW, "departments.view", "events.manage", "announcements.create_all", "announcements.create_department"],
+  secretary: ["secretary.view", "secretary.manage", ...ALL_VIEW, "departments.view", "reports.view", "tasks.manage", "announcements.create_all"],
   finance_head: LEGACY_PERMISSIONS.finance,
   asset_head: LEGACY_PERMISSIONS.asset,
   mezmur_head: LEGACY_PERMISSIONS.mezmur,

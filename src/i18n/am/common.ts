@@ -161,7 +161,7 @@ export const common = {
     development: "ልማት",
     mezmur: "መዝሙር",
     mezmurShort: "መዝሙር",
-    events: "ዝግጅቶችና በዓላት",
+    events: "ዝግጅትና በዓላት",
     eventsShort: "ዝግጅቶች",
     tasks: "ተግባራት",
     announcements: "ማስታወቂያዎች",

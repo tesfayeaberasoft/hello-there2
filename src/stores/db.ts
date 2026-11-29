@@ -1,3 +1,6 @@
+import type { Phase3Record } from "@/types/phase3";
+import { seedPhase3 } from "@/lib/rules/phase3-seed";
+import { phase3Error, nextDocumentVersion, moduleForKind as moduleForRecord, messagePublished, audienceIncludes } from "@/lib/rules/phase3";
 import { classOrganization, organizationError, upgradeOrganization } from "@/lib/rules/organization";
 import { can } from "@/lib/permissions";
 import { generateTempPassword } from "@/lib/rules/accounts";
@@ -23,7 +26,8 @@ import {
   validateReturn,
   type ReturnInput,
 } from "@/lib/rules/assets";
-import { findSessionConflict } from "@/lib/rules/attendance";
+import { attendanceSource, attendanceRoster, findSessionConflict } from "@/lib/rules/attendance";
+import type { AttendanceInput } from "@/services/api";
 import { activatePhase2Samples } from "@/lib/rules/phase2-seed";
 import { findScheduleConflict, validScore, type ScheduleDraft } from "@/lib/rules/education";
 import { nextStudentCode } from "@/lib/rules/membership";
@@ -93,6 +97,7 @@ const correctionMessage: Record<CorrectionError, string> = {
 };
 
 export interface DbData {
+  phase3Records: Phase3Record[];
   users: User[];
   academicYears: AcademicYear[];
   classes: SchoolClass[];
@@ -132,6 +137,7 @@ export interface DbData {
 export function seedData(): DbData {
   const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
   const data: DbData = clone({
+    phase3Records: [],
     users: seed.users,
     academicYears: seed.academicYears,
     classes: seed.classes,
@@ -170,6 +176,8 @@ export function seedData(): DbData {
   delete (data as Partial<DbData>).divisions;
   delete (data as Partial<DbData>).levels;
   upgradeOrganization(data, DEFAULT_TENANT_ID);
+  delete (data as Partial<DbData>).phase3Records;
+  seedPhase3(data, DEFAULT_TENANT_ID);
   return data;
 }
 
@@ -200,6 +208,7 @@ function rawTenantSeedData(
   const activeYear = base.academicYears.find((y) => y.status === "active") ?? base.academicYears[0];
   return {
     ...base,
+    phase3Records: [],
     users: manager ? [{ ...manager, tenantId }] : [],
     classes: base.classes.map((c) => ({ ...c, academicYearId: activeYear?.id ?? c.academicYearId, teacherIds: [] })),
     students: [],
@@ -234,6 +243,8 @@ export function tenantSeedData(school: (Pick<School, "slug" | "schoolName"> & Pa
   data.levels = data.levels.map(l => ({ ...l, tenant_id: tenantId }));
   upgradeOrganization(data, tenantId);
   activatePhase2Samples(data, tenantId);
+  delete (data as Partial<DbData>).phase3Records;
+  seedPhase3(data, tenantId);
   return data;
 }
 
@@ -275,6 +286,8 @@ interface DbActions {
   /** Loads the given school's own records (or a fresh dataset), so nothing crosses schools. */
   activateTenant: (school: School | null, manager?: User) => void;
   resetDemo: () => void;
+  savePhase3: (record: Phase3Record) => Result<Phase3Record>;
+  markPhase3Read: (id: string) => Result;
   logAudit: (module: string, action: string, entity: string, entityId: string, details: string) => void;
 
   // Users & admin
@@ -312,14 +325,8 @@ interface DbActions {
   updateClass: (id: string, patch: Partial<SchoolClass>) => void;
 
   // Attendance
-  submitAttendance: (input: {
-    classId: string;
-    date: string;
-    sessionName: string;
-    records: AttendanceRecord[];
-    clientUuid?: string;
-  }) => Result<AttendanceSession>;
-  correctAttendance: (sessionId: string, records: AttendanceRecord[], reason: string) => void;
+  submitAttendance: (input: AttendanceInput) => Result<AttendanceSession>;
+  correctAttendance: (sessionId: string, records: AttendanceRecord[], reason: string) => Result;
 
   // Finance
   addTransaction: (input: NewTransaction) => Result<Transaction>;
@@ -466,6 +473,12 @@ export function migrateDbData(persisted: unknown, version: number, tenantSlug: s
   if (version < 5) upgradeOrganization(data, tenantId);
   // v6 adds per-school Phase 2 samples only where those lists are missing or empty.
   if (version < 6) activatePhase2Samples(data, tenantId);
+  if (version < 7) seedPhase3(data, tenantId);
+  if (version < 8) data.attendanceSessions = data.attendanceSessions?.map(session => {
+    const role = data.users?.find(u => u.id === session.recordedBy)?.role;
+    const source = attendanceSource({ ...session, ...(role ? { recordedByRole: role } : {}) });
+    return { ...session, source, ...(role ? { recordedByRole: role } : {}), records: session.records.map(r => ({ ...r, source })) };
+  }) ?? [];
   return data as DbData;
 }
 
@@ -540,6 +553,28 @@ export const useDb = create<DbState>()(
           set(tenantSeedData(slug ? useTenant.getState().getSchool(slug) : null));
         },
         logAudit: audit,
+        savePhase3: (record) => {
+          const state=get();
+          const actor=state.users.find(u=>u.id===useAuth.getState().userId);
+          const tenantId=state.tenantId ?? DEFAULT_TENANT_ID;
+          const error=phase3Error(record,state.phase3Records,tenantId,actor,state.students,state.users,state.roleHolders);
+          if(error) return fail(error);
+          if(record.kind==='message' && record.targetIds.some(id=>!(record.targetType==='class'?state.classes:record.targetType==='division'?state.divisions:state.departments).some(r=>r.id===id))) return fail(t.phase3.invalid);
+          const previous=state.phase3Records.find(r=>r.id===record.id);
+          if(previous?.updatedAt===record.updatedAt) return ok(previous);
+          const next=nextDocumentVersion(previous,{...record,title:record.title.trim(),authorId:previous?.authorId??actor?.id??'',authorName:previous?.authorName??actor?.fullName??'',createdAt:previous?.createdAt??record.createdAt});
+          set({phase3Records:[next,...state.phase3Records.filter(r=>r.id!==record.id)]});
+          audit(t.phase3[moduleForRecord(next.kind)],t.actions.save,next.kind,next.id,next.title);
+          return ok(next);
+        },
+        markPhase3Read: (id) => {
+          const state=get(); const uid=useAuth.getState().userId;
+          const actor=state.users.find(u=>u.id===uid);
+          const record=state.phase3Records.find(r=>r.id===id);
+          if(!uid||!actor||!record||record.kind!=='message'||record.tenant_id!==(state.tenantId??DEFAULT_TENANT_ID)||!messagePublished(record,new Date().toISOString())||!audienceIncludes(record,actor,state.students,state.roleHolders)) return fail(t.toast.noPermission);
+          set({phase3Records:state.phase3Records.map(r=>r.id===id?{...r,readBy:[...new Set([...r.readBy,uid])]}:r)});
+          return ok(undefined);
+        },
 
         addUser: (u) => {
           if (get().users.some((x) => x.username.trim().toLowerCase() === u.username.trim().toLowerCase())) {
@@ -840,9 +875,18 @@ export const useDb = create<DbState>()(
 
         submitAttendance: (input) => {
           const s = get();
+          const actor = s.users.find(u => u.id === useAuth.getState().userId);
+          const source = input.source ?? (actor?.role === "membership_head" ? "membership" : "teacher");
+          if (!actor || !can(actor.role, "attendance.record") || (source === "membership") !== (actor.role === "membership_head")) return fail(t.toast.noPermission);
           const cls = s.classes.find((c) => c.id === input.classId);
-          if (!cls) return fail(t.errors.notFound);
-          const key = { classId: input.classId, academicYearId: cls.academicYearId, date: input.date, sessionName: input.sessionName };
+          const yearId = cls?.academicYearId ?? input.academicYearId;
+          const year = s.academicYears.find(y => y.id === yearId && y.status === "active");
+          const groupValid = !!cls || source === "membership" && (input.classId === "membership:all" || s.divisions.some(d => `division:${d.id}` === input.classId && d.tenant_id === (s.tenantId ?? DEFAULT_TENANT_ID) && d.active && !d.archived));
+          if (!groupValid || !year || input.date > todayIso() || input.date < year.startDate || input.date > year.endDate || !s.settings.sessionNames.includes(input.sessionName)) return fail(t.validation.invalid);
+          if (source === "teacher" && !cls?.teacherIds.includes(actor.id) && !actor.classIds?.includes(input.classId)) return fail(t.toast.noPermission);
+          const roster = attendanceRoster(s.students, s.classes, input.classId, year.id, source);
+          if (!roster.length || input.records.length !== roster.length || new Set(input.records.map(r => r.studentId)).size !== roster.length || input.records.some(r => !roster.some(st => st.id === r.studentId) || !["present", "absent", "late"].includes(r.status))) return fail(t.validation.invalid);
+          const key = { classId: input.classId, academicYearId: year.id, date: input.date, sessionName: input.sessionName, source };
           if (input.clientUuid && s.attendanceSessions.some((x) => x.clientUuid === input.clientUuid)) {
             const existing = s.attendanceSessions.find((x) => x.clientUuid === input.clientUuid);
             if (existing) return ok(existing); // idempotent replay
@@ -851,20 +895,29 @@ export const useDb = create<DbState>()(
           const session: AttendanceSession = {
             ...key,
             id: uuid(),
-            recordedBy: useAuth.getState().userId ?? "system",
+            recordedBy: actor.id,
+            recordedByRole: actor.role,
             createdAt: nowIso(),
             ...(input.clientUuid ? { clientUuid: input.clientUuid } : {}),
-            records: input.records,
+            records: input.records.map(r => ({ ...r, source })),
           };
           set((st) => ({ attendanceSessions: [...st.attendanceSessions, session] }));
-          audit("ክትትል", "መመዝገብ", "ክትትል", session.id, `${cls.name} — ${input.sessionName}`);
+          audit(t.nav.attendance, t.actions.save, t.nav.attendance, session.id, `${cls?.name ?? t.organization.divisions} — ${input.sessionName}`);
           return ok(session);
         },
         correctAttendance: (sessionId, records, reason) => {
+          const state = get();
+          const actor = state.users.find(u => u.id === useAuth.getState().userId);
+          const session = state.attendanceSessions.find(x => x.id === sessionId);
+          if (!actor || !session || !reason.trim() || !can(actor.role, "attendance.record") || (attendanceSource(session) === "membership") !== (actor.role === "membership_head")) return fail(t.toast.noPermission);
+          const cls = state.classes.find(c => c.id === session.classId);
+          if (attendanceSource(session) === "teacher" && !cls?.teacherIds.includes(actor.id) && !actor.classIds?.includes(session.classId)) return fail(t.toast.noPermission);
+          if (records.length !== session.records.length || new Set(records.map(r => r.studentId)).size !== records.length || records.some(r => !session.records.some(old => old.studentId === r.studentId) || !["present", "absent", "late"].includes(r.status))) return fail(t.validation.invalid);
           set((s) => ({
-            attendanceSessions: s.attendanceSessions.map((x) => (x.id === sessionId ? { ...x, records } : x)),
+            attendanceSessions: s.attendanceSessions.map((x) => (x.id === sessionId ? { ...x, records: records.map(r => ({ ...r, source: attendanceSource(session) })) } : x)),
           }));
           audit("ክትትል", "ማስተካከል", "ክትትል", sessionId, reason);
+          return ok(undefined);
         },
 
         addTransaction: (input) => {
@@ -1200,7 +1253,7 @@ export const useDb = create<DbState>()(
     },
     {
       name: "ssms-db-v1",
-      version: 6,
+      version: 8,
       // v5 adds organizational records and links without reseeding accounts or historical values.
       migrate: (persisted, version) => migrateDbData(persisted, version, activeDbSlug),
       // Each school persists under its own key (see tenantDbKey) — the key follows activateTenant.

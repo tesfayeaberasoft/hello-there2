@@ -355,3 +355,12 @@ thead tr th:last-child { border-top-right-radius: 0.625rem; }
 @utility animate-sheet-in {
   animation: fade-up 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
+
+/* The print portal is the only visible surface on paper; app chrome and modal overlays are omitted. */
+.phase3-print { display: none; }
+@media print {
+  body > *:not(.phase3-print) { display: none !important; }
+  body > .phase3-print { display: block !important; position: static; width: 100%; padding: 12mm; color: var(--foreground); background: var(--card); }
+  .phase3-print * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .phase3-print .member-id { break-inside: avoid; width: 100mm; max-width: 100%; }
+}

@@ -34,7 +34,7 @@ function useActive() {
     const p = scope(to);
     const onPath = pathname === p || pathname.startsWith(`${p}/`);
     if (!onPath) return false;
-    if (to !== "/membership" && to !== "/education") return true;
+    if (!["/membership","/education","/mezmur","/arts","/communication","/secretary"].includes(to)) return true;
     // Department sections share one page; tell them apart by ?tab= (no tab = department home).
     return (itemTab ?? "") === (typeof tab === "string" ? tab : "");
   };

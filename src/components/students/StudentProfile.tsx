@@ -299,7 +299,7 @@ export function StudentProfile({ id, embedded = false }: { id: string; embedded?
       </Block>
 
       <Block title={s.attendance} embedded={embedded}>
-        <dl className="grid grid-cols-4 gap-2">
+        <dl className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-4">
           {([[s.present, summary.present], [s.absent, summary.absent], [s.late, summary.late], [s.percent, `${Math.round(summary.percent)}%`]] as const).map(([label, n]) => (
             <div key={label} className="rounded-xl bg-muted p-2.5 text-center">
               <dt className="truncate text-[11px] text-muted-foreground">{label}</dt>

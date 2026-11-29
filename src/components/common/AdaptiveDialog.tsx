@@ -57,7 +57,7 @@ export const DialogContent = React.forwardRef<HTMLDivElement, AdaptiveDialogCont
         <Vaul.Overlay className={cn("fixed inset-0 z-50 bg-navy-deep/60 backdrop-blur-[2px]", overlayClassName)} />
         <Vaul.Content
           ref={ref}
-          className={cn("fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-[1.75rem] border-t border-border bg-card text-card-foreground shadow-lift outline-none", sheetClassName)}
+          className={cn("fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] w-full max-w-[100vw] flex-col overflow-x-hidden rounded-t-[1.75rem] border-t border-border bg-card text-card-foreground shadow-lift outline-none", sheetClassName)}
           {...props}
         >
           <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-border" aria-hidden />
@@ -68,7 +68,7 @@ export const DialogContent = React.forwardRef<HTMLDivElement, AdaptiveDialogCont
             </Vaul.Close>
           )}
           <div className={cn(
-            "min-h-0 flex-1",
+            "min-h-0 min-w-0 flex-1 overflow-x-hidden",
             fixedBody
               ? "flex flex-col overflow-hidden"
               : "overflow-y-auto overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3",
@@ -88,7 +88,7 @@ export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLD
 }
 
 export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)} {...props} />;
+  return <div className={cn("flex min-w-0 flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end [&>*]:min-w-0", className)} {...props} />;
 }
 
 export const DialogTitle = React.forwardRef<HTMLHeadingElement, React.ComponentPropsWithoutRef<typeof Base.DialogTitle>>(
@@ -112,8 +112,8 @@ DialogDescription.displayName = "AdaptiveDialogDescription";
 /** Shared viewport-safe modal pattern: fixed header/footer, scrolling body, capped at 90vh. */
 export const safeDialog = {
   overlay: "overflow-y-auto p-3 sm:p-6",
-  content: "mx-auto flex max-h-[90vh] w-full max-w-lg flex-col gap-0 overflow-hidden p-0 sm:max-w-xl",
-  sheet: "mx-auto max-h-[90vh] w-full max-w-xl overflow-hidden p-0",
+  content: "mx-auto flex max-h-[90dvh] w-full max-w-lg flex-col gap-0 overflow-hidden p-0 sm:max-w-xl",
+  sheet: "mx-auto max-h-[90dvh] w-full max-w-xl overflow-hidden p-0",
   header: "mb-0 shrink-0 border-b px-4 py-4 pr-14 sm:px-6",
   body: "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6",
   footer: "shrink-0 gap-2 border-t bg-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6",

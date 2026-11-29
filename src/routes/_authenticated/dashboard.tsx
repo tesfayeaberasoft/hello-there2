@@ -82,7 +82,7 @@ export function DashboardPage(){
  teacher:[{id:'record',label:q.record,perm:'attendance.record',icon:CalendarDays},{id:'myClasses',label:q.myClasses,perm:'classes.view',icon:BookOpen}],
  development:[{id:'progress',label:q.progress,perm:'development.manage',icon:TrendingUp},{id:'project',label:q.project,perm:'development.manage',icon:Plus},{id:'announcement',label:q.deptAnnouncement,perm:'announcements.create_department',icon:Megaphone}],
  mezmur:[{id:'mezmur',label:q.mezmur,perm:'mezmur.manage',icon:Music},{id:'practice',label:q.practice,perm:'mezmur.manage',icon:CalendarDays},{id:'announcement',label:q.deptAnnouncement,perm:'announcements.create_department',icon:Megaphone}],
- student:[{id:'myProfile',label:q.myProfile,perm:'dashboard.view',icon:Users},{id:'myAttendance',label:q.myAttendance,perm:'attendance.view',icon:CalendarDays},{id:'browse',label:q.songs,perm:'mezmur.view',icon:Music}]
+ student:[{id:'myProfile',label:q.myProfile,perm:'dashboard.view',icon:Users},{id:'myAttendance',label:q.myAttendance,perm:'attendance.view',icon:CalendarDays},{id:'browse',label:q.songs,perm:'mezmur.library',icon:Music}]
  };
  let chartTitle=d.distribution;let chart:Array<{name:string,value:number,income?:number,expense?:number}>=[];
  switch(pk){

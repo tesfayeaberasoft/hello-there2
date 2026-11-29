@@ -131,7 +131,7 @@ export function YearDetail({ id, onClose, onEdit }: { id: string; onClose: () =>
           <StatusBadge status={y.status} label={label} />
           <DetailGrid items={[[c.startDate, <DateText key="s" iso={y.startDate} />], [c.endDate, <DateText key="e" iso={y.endDate} />], [c.durationDays, String(days)]]} />
           <p className="text-sm text-muted-foreground">{t.domain.academicYearNote}</p>
-          <dl className="grid grid-cols-3 gap-2">
+          <dl className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-3">
             {([[c.classesCount, classes.length], [c.enrolledCount, enrolled], [c.sessionsCount, sessions]] as const).map(([k, v]) => (
               <div key={k} className="rounded-xl bg-muted p-3 text-center">
                 <dt className="truncate text-[11px] text-muted-foreground">{k}</dt>

@@ -102,9 +102,11 @@ export interface Student {
 }
 
 export type AttendanceStatus = "present" | "absent" | "late";
+export type AttendanceSource = "membership" | "teacher";
 export interface AttendanceRecord {
   studentId: string;
   status: AttendanceStatus;
+  source?: AttendanceSource;
 }
 export interface AttendanceSession {
   id: string;
@@ -113,6 +115,8 @@ export interface AttendanceSession {
   date: string;
   sessionName: string;
   recordedBy: string;
+  source?: AttendanceSource;
+  recordedByRole?: Role;
   createdAt: string;
   clientUuid?: string;
   records: AttendanceRecord[];
@@ -404,7 +408,7 @@ export interface SystemSettings {
   acknowledgedExpenseIds: string[];
 }
 
-export type SyncKind = "attendance" | "task_update" | "asset_issue" | "asset_return" | "finance_payment";
+export type SyncKind = "attendance" | "attendance_correct" | "organization_save" | "task_update" | "asset_issue" | "asset_return" | "finance_payment" | "phase3_save" | "phase3_read";
 export type SyncStatus = "pending" | "syncing" | "error" | "conflict" | "synced";
 export interface SyncItem {
   clientUuid: string;
