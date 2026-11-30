@@ -117,7 +117,6 @@ const HIDDEN_FOR: Partial<Record<Role, string[]>> = {
 
 export const TEACHER_NAV: NavItem[] = [
   { key: "dashboard", to: "/dashboard", label: t.nav.dashboard, short: t.nav.dashboard, icon: LayoutDashboard, perm: "dashboard.view", accent: "brand", group: "main" },
-  { key: "t-schedule", to: "/education", tab: "timetable", label: t.phase2.education.teacherSchedule, short: de.timetableShort, icon: CalendarDays, perm: "education.view", accent: "teal", group: "academic" },
   { key: "t-scores", to: "/education", tab: "scores", label: t.phase2.education.teacherScores, short: de.scoresShort, icon: NotebookPen, perm: "education.view", accent: "gold", group: "academic" },
   { key: "classes", to: "/classes", label: t.nav.classes, short: t.nav.classes, icon: School, perm: "classes.view", accent: "teal", group: "academic" },
   { key: "attendance", to: "/attendance", label: t.nav.attendance, short: t.nav.attendanceShort, icon: ClipboardCheck, perm: "attendance.view", accent: "success", group: "academic" },

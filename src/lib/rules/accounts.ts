@@ -44,3 +44,17 @@ export function roleChangeBlock(users: User[], targetId: string, nextRole: Role,
   if (isSchoolManager(target.role) && target.active && users.filter((u) => isSchoolManager(u.role) && u.active).length <= 1) return "last_manager";
   return null;
 }
+
+export type CredentialError = "username_invalid" | "username_taken" | "password_short";
+export const MIN_PASSWORD_LENGTH = 4;
+
+/** Chairperson sets a staff login: username must be valid and unique in the school, password at least 4 characters (blank keeps the current one unless still pending). */
+export function credentialError(users: User[], id: string, username: string, password: string): CredentialError | null {
+  const name = username.trim().toLowerCase();
+  if (!/^[a-z0-9._-]{3,32}$/.test(name)) return "username_invalid";
+  if (users.some((u) => u.id !== id && u.username.trim().toLowerCase() === name)) return "username_taken";
+  const target = users.find((u) => u.id === id);
+  const pw = password.trim();
+  if ((pw || target?.credentialsPending || !target) && pw.length < MIN_PASSWORD_LENGTH) return "password_short";
+  return null;
+}

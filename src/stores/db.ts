@@ -3,7 +3,7 @@ import { seedPhase3 } from "@/lib/rules/phase3-seed";
 import { phase3Error, nextDocumentVersion, moduleForKind as moduleForRecord, messagePublished, audienceIncludes } from "@/lib/rules/phase3";
 import { classOrganization, organizationError, upgradeOrganization } from "@/lib/rules/organization";
 import { can } from "@/lib/permissions";
-import { generateTempPassword } from "@/lib/rules/accounts";
+import { credentialError, generateTempPassword } from "@/lib/rules/accounts";
 import { upgradeSchoolDomain } from "@/lib/rules/domain-migration";
 import { canSaveClass } from "@/lib/rules/school-domain";
 import { canManageClasses } from "@/lib/rules/classes";
@@ -309,6 +309,8 @@ interface DbActions {
   toggleUserActive: (id: string) => void;
   /** Returns the one-time temporary password; it is shown once and never stored. */
   resetPassword: (id: string) => string;
+  /** Chairperson sets (or replaces) a staff member's username and password; clears the pending state. */
+  setUserCredentials: (id: string, username: string, password: string) => Result;
   /** Suspend (false) or reactivate (true) a student and their linked sign-in account. */
   setStudentActive: (id: string, active: boolean) => void;
   bulkCreateStudentAccounts: (studentIds: string[]) => Result<number>;
@@ -636,6 +638,21 @@ export const useDb = create<DbState>()(
           const u = get().users.find((x) => x.id === id);
           audit("ተጠቃሚዎች", u?.active ? "ማንቃት" : "ማገድ", "ተጠቃሚ", id, u?.fullName ?? "");
         },
+        setUserCredentials: (id, username, password) => {
+          const s = get();
+          const target = s.users.find((u) => u.id === id);
+          if (!target) return fail(t.errors.notFound);
+          const err = credentialError(s.users, id, username, password);
+          if (err === "username_taken") return fail(t.errors.usernameTaken);
+          if (err) return fail(t.errors.usernameInvalid);
+          const pw = password.trim();
+          const next: User = { ...target, username: username.trim().toLowerCase(), ...(pw ? { password: pw, mustChangePassword: true } : {}), active: target.credentialsPending ? true : target.active, failedLogins: 0 };
+          delete next.credentialsPending;
+          set((x) => ({ users: x.users.map((u) => (u.id === id ? next : u)) }));
+          usePlatform.getState().syncFromUser(next);
+          audit("ተጠቃሚዎች", "የመግቢያ መረጃ", "ተጠቃሚ", id, `${next.fullName} — የተጠቃሚ ስምና የይለፍ ቃል ተሰጠ`);
+          return ok(undefined);
+        },
         resetPassword: (id) => {
           const temp = generateTempPassword();
           set((s) => ({ users: s.users.map((u) => (u.id === id ? { ...u, password: temp, failedLogins: 0, mustChangePassword: true } : u)) }));
@@ -820,8 +837,17 @@ export const useDb = create<DbState>()(
           const taken = new Set(s.teachers.map((x) => x.code));
           let n = s.teachers.length + 1;
           while (taken.has(`መም-${String(n).padStart(3, "0")}`)) n++;
-          const teacher: Teacher = { ...input, id: existing?.id ?? uuid(), tenant_id: tid, code: existing?.code ?? `መም-${String(n).padStart(3, "0")}` };
-          set((x) => ({ teachers: existing ? x.teachers.map((m) => (m.id === teacher.id ? teacher : m)) : [...x.teachers, teacher] }));
+          const teacher: Teacher = { ...(existing?.userId ? { userId: existing.userId } : {}), ...input, id: existing?.id ?? uuid(), tenant_id: tid, code: existing?.code ?? `መም-${String(n).padStart(3, "0")}` };
+          // A newly registered teacher without a login gets a pending account in the chairperson's Users list.
+          let pending: User | undefined;
+          if (!existing && !teacher.userId) {
+            pending = {
+              id: uuid(), username: "", fullName: teacher.fullName.trim(), email: "", phone: teacher.phone, role: "teacher", active: false,
+              credentialsPending: true, failedLogins: 0, classIds: [...teacher.classIds], tenantId: tid, ...(s.tenantSlug ? { schoolSlug: s.tenantSlug } : {}), createdAt: todayIso(),
+            };
+            teacher.userId = pending.id;
+          }
+          set((x) => ({ teachers: existing ? x.teachers.map((m) => (m.id === teacher.id ? teacher : m)) : [...x.teachers, teacher], ...(pending ? { users: [...x.users, pending] } : {}) }));
           audit("ትምህርትና ሥልጠና", existing ? "ማሻሻል" : "መመዝገብ", "መምህር", teacher.id, teacher.fullName);
           return ok(teacher);
         },

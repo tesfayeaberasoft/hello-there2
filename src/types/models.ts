@@ -35,6 +35,8 @@ export interface User {
   schoolSlug?: string;
   /** On-device prototype credential; seeded sample accounts fall back to the demo password. */
   password?: string;
+  /** Account created for a newly registered teacher; the chairperson still has to set username and password. */
+  credentialsPending?: boolean;
   createdAt: string;
 }
 
@@ -499,7 +501,10 @@ export interface Assessment {
   coursework: number;
   /** Final exam, out of 60. */
   exam: number;
+  /** Optional teacher-defined assessment items with custom point values; when present they replace the 40/60 split. */
+  items?: AssessmentItem[];
 }
+export interface AssessmentItem { id: string; label: string; score: number; max: number }
 export interface RoleHolder {
   id: string;
   tenant_id: string;

@@ -42,13 +42,20 @@ export function findScheduleConflict(
 export const COURSEWORK_MAX = 40;
 export const EXAM_MAX = 60;
 
-export function validScore(a: Pick<Assessment, "coursework" | "exam">): boolean {
+type ScoreInput = Pick<Assessment, "coursework" | "exam"> & { items?: Assessment["items"] | undefined };
+
+export function validScore(a: ScoreInput): boolean {
+  if (a.items?.length) return a.items.every((i) => !!i.label.trim() && Number.isFinite(i.score) && Number.isFinite(i.max) && i.max > 0 && i.score >= 0 && i.score <= i.max);
   return Number.isFinite(a.coursework) && Number.isFinite(a.exam) &&
     a.coursework >= 0 && a.coursework <= COURSEWORK_MAX && a.exam >= 0 && a.exam <= EXAM_MAX;
 }
 
 /** Final score out of 100 = coursework (40) + exam (60). */
-export function finalScore(a: Pick<Assessment, "coursework" | "exam">): number {
+export function finalScore(a: ScoreInput): number {
+  if (a.items?.length) {
+    const max = a.items.reduce((x, i) => x + i.max, 0);
+    return max > 0 ? Math.round((a.items.reduce((x, i) => x + i.score, 0) / max) * 1000) / 10 : 0;
+  }
   return Math.round((a.coursework + a.exam) * 10) / 10;
 }
 
@@ -147,4 +154,24 @@ export function teacherCanEnterScore(
     lesson.academicYearId === input.academicYearId &&
     lesson.subject.trim() === input.subject.trim() &&
     (!lesson.level_id || !input.level_id || lesson.level_id === input.level_id));
+}
+
+/** Only the Education & Training Department assigns teachers to classes. */
+export function canAssignTeachers(role: string | undefined): boolean {
+  return role === "education_head";
+}
+
+/** One class's lessons, ordered by weekday then start time. */
+export function classSchedule(lessons: readonly LessonSchedule[], classId: string, academicYearId?: string): LessonSchedule[] {
+  const order = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+  return lessons
+    .filter((l) => l.classId === classId && (!academicYearId || l.academicYearId === academicYearId))
+    .sort((a, b) => order.indexOf(a.day) - order.indexOf(b.day) || a.start.localeCompare(b.start));
+}
+
+/** Score-entry student search by name, code or id (case-insensitive). */
+export function searchRoster<S extends Pick<Student, "id" | "fullName" | "code">>(students: readonly S[], query: string): S[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [...students];
+  return students.filter((s) => s.fullName.toLowerCase().includes(q) || s.code.toLowerCase().includes(q) || s.id.toLowerCase() === q);
 }
