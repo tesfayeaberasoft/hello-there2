@@ -1,3 +1,4 @@
+import type { SchoolClass } from "@/types/models";
 import type { Phase3Mutation } from "@/types/phase3";
 /**
  * SSMS `/api/v1` REST client.
@@ -16,7 +17,7 @@ import { checkTenantLogin, findAssignedManager } from "@/lib/rules/login";
 import { DEMO_PASSWORD } from "@/data/mock";
 import { t } from "@/i18n";
 import { uuid } from "@/lib/format";
-import type { AttendanceRecord, AttendanceSource, OrganizationChange, AssetIssue, TaskStatus, User } from "@/types/models";
+import type { Assessment, AttendanceRecord, AttendanceSource, OrganizationChange, AssetIssue, LessonSchedule, TaskStatus, User } from "@/types/models";
 import type { ReturnInput } from "@/lib/rules/assets";
 
 export type ApiResult<T> =
@@ -143,6 +144,25 @@ route("POST", "/attendance/sessions", (_, body) => {
   return okR(r.value, 201);
 });
 
+route("POST", "/classes", (_, body) => {
+  const r = useDb.getState().saveClass(body as SchoolClass);
+  return r.ok ? okR(null) : errR(r.error, 403);
+});
+route("POST", "/education/assessments", (_, body) => {
+  const r = useDb.getState().saveAssessment(body as Omit<Assessment, "id" | "tenant_id">);
+  return r.ok ? okR(r.value, 201) : errR(r.error, 403);
+});
+route("POST", "/education/schedules", (_, body) => {
+  const r = useDb.getState().saveSchedule(body as Omit<LessonSchedule, "id" | "tenant_id"> & { id?: string });
+  return r.ok ? okR(r.value, 201) : errR(r.error, 422);
+});
+route("DELETE", "/education/schedules/:id", (params) => {
+  const id = params["id"] ?? "";
+  if (!useDb.getState().lessonSchedules.some((lesson) => lesson.id === id)) return errR(t.errors.notFound, 404);
+  useDb.getState().removeSchedule(id);
+  return okR(null);
+});
+
 route("POST", "/organization/records", (_, body) => {
   const r = useDb.getState().applyOrganizationChange(body as OrganizationChange);
   return r.ok ? okR(null) : errR(r.error);
@@ -209,6 +229,7 @@ export interface AttendanceInput {
   academicYearId?: string;
   date: string;
   sessionName: string;
+  scheduleId?: string;
   records: AttendanceRecord[];
   clientUuid?: string;
 }
@@ -216,6 +237,12 @@ export interface AttendanceCorrectionInput { id: string; records: AttendanceReco
 export type AssetIssueInput = Omit<AssetIssue, "id" | "returnedQuantity" | "damagedOnReturn" | "missingOnReturn" | "status">;
 
 export const api = {
+  classes: { save: (data: SchoolClass, key: string) => request("POST", "/classes", data, key) },
+  assessments: { save: (data: Omit<Assessment, "id" | "tenant_id">, key: string) => request("POST", "/education/assessments", data, key) },
+  schedules: {
+    save: (data: Omit<LessonSchedule, "id" | "tenant_id"> & { id?: string }, key: string) => request("POST", "/education/schedules", data, key),
+    remove: (id: string, key: string) => request("DELETE", `/education/schedules/${encodeURIComponent(id)}`, undefined, key),
+  },
   organization: { save: (data: OrganizationChange, key: string) => request("POST", "/organization/records", data, key) },
   phase3: { save: (data:Phase3Mutation,key:string)=>request("POST","/phase3/records",data,key), read:(id:string,key:string)=>request("POST",`/phase3/records/${encodeURIComponent(id)}/read`,{},key) },
   auth: {

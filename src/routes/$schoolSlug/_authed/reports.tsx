@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ReportsPage } from "@/routes/_authenticated/reports";
+import { ReportsPage } from "@/components/reports/ReportsPage";
 
 export const Route = createFileRoute("/$schoolSlug/_authed/reports")({
   head: () => ({

@@ -15,7 +15,7 @@ export function upgradeSchoolDomain(data: Partial<DbData>): Partial<DbData> {
       const canonical = seed.classes.find(x => x.id === id);
       const prev = merged.get(id);
       merged.set(id, { ...c, ...(canonical ? { name: canonical.name, level: canonical.level } : {}), id,
-        teacherIds: [...new Set([...(prev?.teacherIds ?? []), ...c.teacherIds])], schedule: t.domain.sessions.join("፣ ") });
+        teacherIds: [...new Set([...(prev?.teacherIds ?? []), ...c.teacherIds])], schedule: t.domain.legacySessions.join("፣ ") });
     }
     data.classes = [...merged.values()];
     if (data.users) data.users = data.users.map(u => u.classIds ? { ...u, classIds: [...new Set(u.classIds.map(legacyClassId))] } : u);
@@ -24,14 +24,14 @@ export function upgradeSchoolDomain(data: Partial<DbData>): Partial<DbData> {
     const sessions = new Map<string, AttendanceSession>();
     for (const a of data.attendanceSessions ?? []) {
       const classId = legacyClassId(a.classId);
-      const sessionName = t.domain.sessions[TEACHING_WEEKDAYS.indexOf(weekdayOf(a.date) as 0 | 2 | 4 | 6)] ?? a.sessionName;
+      const sessionName = t.domain.legacySessions[TEACHING_WEEKDAYS.indexOf(weekdayOf(a.date) as 0 | 2 | 4 | 6)] ?? a.sessionName;
       const key = `${classId}:${a.academicYearId}:${a.date}:${sessionName}`;
       const prev = sessions.get(key);
       sessions.set(key, { ...a, classId, sessionName, records: [...new Map([...(prev?.records ?? []), ...a.records].map(r => [r.studentId, r])).values()] });
     }
     if (data.attendanceSessions) data.attendanceSessions = [...sessions.values()];
   }
-  if (data.settings) data.settings = { ...data.settings, sessionNames: [...t.domain.sessions] };
+  if (data.settings) data.settings = { ...data.settings, sessionNames: [...t.domain.legacySessions] };
   if (data.academicYears) data.academicYears = data.academicYears.map(y => {
     const defaults = academicYearDates(isoToEth(y.startDate).year);
     return { ...y, startDate: defaults.startDate, endDate: defaults.endDate };

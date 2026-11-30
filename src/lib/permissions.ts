@@ -41,6 +41,7 @@ export type Permission =
   | "announcements.create_all"
   | "announcements.create_department"
   | "reports.view"
+  | "export_reports"
   | "membership.view"
   | "membership.manage"
   | "education.view"
@@ -68,9 +69,6 @@ const LEGACY_PERMISSIONS: Record<import("./rules/roles").LegacyRole, Permission[
     "assets.view",
     "departments.view",
     "departments.manage",
-    "divisions.view",
-    "divisions.manage",
-    "classes.manage",
     "arts.view",
     "mezmur.manage",
     "arts.manage",
@@ -103,7 +101,7 @@ const LEGACY_PERMISSIONS: Record<import("./rules/roles").LegacyRole, Permission[
     "reports.view",
   ],
   asset: [...ALL_VIEW, "assets.view", "assets.manage", "reports.view"],
-  teacher: [...ALL_VIEW, "students.view", "classes.view", "attendance.view", "attendance.record", "education.view"],
+  teacher: [...ALL_VIEW, "classes.view", "attendance.view", "attendance.record", "education.view"],
   development: [
     ...ALL_VIEW,
     "departments.view",
@@ -127,7 +125,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   system_admin: [],
   school_manager: LEGACY_PERMISSIONS.manager,
   membership_head: [...ALL_VIEW, "students.view", "students.register", "students.edit", "students.import", "departments.view", "announcements.create_department", "membership.view", "membership.manage", "attendance.view", "attendance.record"],
-  education_head: [...ALL_VIEW, "students.view", "students.edit", "students.promote", "classes.view", "classes.manage", "divisions.view", "divisions.manage", "attendance.view", "attendance.record", "departments.view", "reports.view", "announcements.create_department", "education.view", "education.manage"],
+  education_head: [...ALL_VIEW, "students.view", "students.edit", "students.promote", "classes.view", "attendance.view", "attendance.record", "departments.view", "reports.view", "announcements.create_department", "education.view", "education.manage"],
   communication_head: ["communication.view", "communication.manage", ...ALL_VIEW, "departments.view", "events.manage", "announcements.create_all", "announcements.create_department"],
   secretary: ["secretary.view", "secretary.manage", ...ALL_VIEW, "departments.view", "reports.view", "tasks.manage", "announcements.create_all"],
   finance_head: LEGACY_PERMISSIONS.finance,
@@ -139,5 +137,6 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
 
 export function can(role: Role | undefined, perm: Permission): boolean {
   if (!role) return false;
+  if (perm === 'reports.view' || perm === 'export_reports') return ['school_manager','manager','membership_head','education_head','finance_head','finance','asset_head','asset','mezmur_head','mezmur','arts_head','communication_head','secretary'].includes(role);
   return ROLE_PERMISSIONS[role]?.includes(perm) ?? false;
 }

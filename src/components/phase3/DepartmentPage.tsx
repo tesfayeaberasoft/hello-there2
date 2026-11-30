@@ -1,3 +1,4 @@
+import { DepartmentReportAction } from '@/components/reports/DepartmentReportAction';
 import { useEffect, useState } from "react";
 import {
   Plus,
@@ -229,6 +230,7 @@ export function DepartmentPage({ module, quick }: { module: Phase3Module; quick?
       <div className="min-w-0 space-y-5 pb-24 md:pb-6">
         {!quick && (
           <>
+            <DepartmentReportAction department={module} />
             {tab !== "home" && <BackToDashboard to={`/${module}`} />}
             <PageHeader
               title={tab === "home" ? p[module] : (sectionLabels[tab] ?? p[module])}

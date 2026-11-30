@@ -56,6 +56,14 @@ describe("shared school navigation", () => {
   });
 });
 
+describe("Teacher student-list isolation", () => {
+  it("blocks both the list and direct student-detail paths", () => {
+    expect(workspaceAllows("teacher", "/baja/students")).toBe(false);
+    expect(workspaceAllows("teacher", "/baja/students/s-1")).toBe(false);
+    expect(workspaceAllows("teacher", "/baja/education")).toBe(true);
+  });
+});
+
 describe("Chairperson department-menu cleanup", () => {
   it("omits all four standalone department management menus", () => {
     const labels = navFor("school_manager").map((item) => item.label);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import * as seed from "@/data/mock";
 import { seedData, migrateDbData } from "@/stores/db";
 import { academicYearDates, isoToEth, weekdayOf } from "@/lib/ethiopian-calendar";
-import { canSaveClass, TEACHING_WEEKDAYS } from "@/lib/rules/school-domain";
+import { canSaveClass } from "@/lib/rules/school-domain";
 import { availableQuantity } from "@/lib/rules/assets";
 import { can, ROLE_PERMISSIONS } from "@/lib/permissions";
 
@@ -49,11 +49,12 @@ describe("Sunday School domain", () => {
     expect(drum.totalQuantity).toBe(12);
     expect(availableQuantity(drum, seed.assetIssues)).toBe(7);
   });
-  it("uses Tuesday, Thursday and Saturday afternoons and Sunday mornings consistently", () => {
-    expect(seed.sessionNames).toEqual(["ማክሰኞ ከሰዓት", "ሐሙስ ከሰዓት", "ቅዳሜ ከሰዓት", "እሁድ ጠዋት"]);
+  it("keeps historical attendance readable without offering fixed default slots", () => {
+    expect(seed.sessionNames).toEqual([]);
+    expect(seed.defaultSettings.sessionNames).toEqual([]);
+    expect(seed.classes.every(c => c.schedule === "")).toBe(true);
     expect(new Set(seed.attendanceSessions.map(a => weekdayOf(a.date)))).toEqual(new Set([2, 4, 6, 0]));
-    for (const a of seed.attendanceSessions) expect(a.sessionName).toBe(seed.sessionNames[TEACHING_WEEKDAYS.indexOf(weekdayOf(a.date) as 0 | 2 | 4 | 6)]);
-    for (const c of seed.classes) expect(c.schedule.split("፣ ")).toEqual(seed.sessionNames);
+    expect(seed.attendanceSessions.every(a => a.sessionName.length > 0)).toBe(true);
   });
   it("upgrades older saved classes without losing attendance marks, money, stock, or account state", () => {
     const data = seedData(); const c = data.classes[0]; const a = data.attendanceSessions[0];

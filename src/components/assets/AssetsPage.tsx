@@ -1,3 +1,4 @@
+import { DepartmentReportAction } from '@/components/reports/DepartmentReportAction';
 import { useState } from 'react';
 import { Boxes, PackageCheck, PackageMinus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -30,7 +31,7 @@ import { useQuickDone, type Quick } from '@/components/quick/quick';
 type Tab='inventory'|'categories'|'issues'|'maintenance'|'allocations'|'history';
 type Mode='add'|'addCategory'|'issue'|'return'|'damage'|'missing'|'schedule'|'complete'|'allocate'|'remove';
 const whole=(v:string,min=1)=>v.trim()!==''&&Number.isSafeInteger(Number(v))&&Number(v)>=min;
-export function AssetsPage({quick}:{quick?:Quick}={}){return <RequirePerm perm="assets.view"><AssetsBody {...(quick?{quick}:{})}/></RequirePerm>;}
+export function AssetsPage({quick}:{quick?:Quick}={}){return <RequirePerm perm="assets.view">{!quick&&<DepartmentReportAction department="assets" />}<AssetsBody {...(quick?{quick}:{})}/></RequirePerm>;}
 function AssetsBody({quick}:{quick?:Quick}){
  const db=useDb(),manage=useCan('assets.manage');
  const [tab,setTab]=useState<Tab>('inventory'),[query,setQuery]=useState(''),[category,setCategory]=useState(''),[assetFilter,setAssetFilter]=useState('');

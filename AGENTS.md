@@ -51,3 +51,7 @@ use the editor.
 - Phase 3 departments use tenant-owned typed records, a schema-driven safe dialog editor, and pure kind-specific rules; migrations preserve legacy source records and the unified REST/IndexedDB pipeline keeps all new writes idempotent.
 - Phase 3 DepartmentPage branches on the URL section: dashboards use bounded overview lists, while subviews alone mount Records and filters; this prevents duplicated management interfaces and preserves sidebar deep links.
 - Print-ready secretary records render through a body-level print portal with tenant-owned branding and QR identity, so app navigation and dialog overlays never print.
+- Phase 4 reports: one `ReportsPage` (components/reports) serves `/reports` and each department page's in-place `DepartmentReportAction`; `buildReport` in `src/lib/rules/reports.ts` authorizes tenant+department before filtering, so heads stay limited to their own data.
+- Report samples are completed only for explicitly designated demo tenants; empty-state restoration fills missing sources without replacing records or credentials, so real-school datasets remain clean.
+- Report windows use an explicit calendar and normalized Gregorian storage dates; undated assessments use academic-year overlap, so valid records are not silently dropped by period or calendar differences.
+- Non-demo schools start with empty Phase 3 department records (no generic samples); store v10 strips untouched `${tenantId}-p3-*` samples, so new schools never show identical ግንኙነት/ኪነ-ጥበብ/መዝሙር/ጸሐፊ report rows.

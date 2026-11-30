@@ -1,5 +1,21 @@
 # SSMS Roadmap
 
+## Current request: SSMS v1.2 completion directive
+- [ ] Add teacher-only assigned-schedule and offline score-entry workspace; make education-head scores read-only
+- [ ] Remove teacher student-list navigation and direct page access
+- [ ] Replace fixed attendance/settings slots with tenant-owned dynamic lesson schedules and offline updates
+- [ ] Add regressions; run full Vitest, typecheck, production build, and signed-in viewport checks
+
+## Current request: local report initialization and filters
+- [ ] Complete deterministic demo report samples without changing real-school records
+- [ ] Normalize date filters and add safe empty-state recovery
+- [ ] Run full regression suite, inspect automatic checks, and verify fresh local sign-in/reports/reload
+
+## Current request: Phase 4 reports and exports
+- [x] Implement tenant/role-scoped department reports and accurate period/class/level/status filters
+- [x] Add genuine XLSX and Amharic print-to-PDF exports with department workspace actions
+- [x] Add regressions, run full tests, inspect automatic build/typecheck and verify signed-in desktop/mobile offline exports
+
 ## Current request: architectural and domain workflows
 - [ ] Resume completion directive: finish remaining modal/dynamic form gaps and add regression coverage
 - [ ] Standardize dashboard navigation labels across roles

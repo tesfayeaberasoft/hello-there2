@@ -1,3 +1,4 @@
+import { DepartmentReportAction } from '@/components/reports/DepartmentReportAction';
 import { useState, type ReactNode } from 'react';
 import { Wallet, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -32,7 +33,7 @@ const options=(r:Record<string,string>)=>Object.entries(r).map(([id,name])=>({id
 const positive=(v:string)=>Number.isFinite(Number(v))&&Number(v)>0;
 const safe=(v:string|number)=>typeof v==='string'&&/^[=+\-@\t\r]/.test(v)?`'${v}`:v;
 function csv(name:string,headers:string[],rows:(string|number)[][]){downloadCsv(name,headers,rows.map(row=>row.map(safe)));}
-export function FinancePage({quick}:{quick?:Quick}={}){return <RequirePerm perm="finance.view"><FinanceBody {...(quick?{quick}:{})}/></RequirePerm>;}
+export function FinancePage({quick}:{quick?:Quick}={}){return <RequirePerm perm="finance.view">{!quick&&<DepartmentReportAction department="finance" />}<FinanceBody {...(quick?{quick}:{})}/></RequirePerm>;}
 function FinanceBody({quick}:{quick?:Quick}){
  const db=useDb();const record=useCan('finance.record'),verify=useCan('finance.verify'),correct=useCan('finance.correct'),review=useCan('finance.review_high');
  const [tab,setTab]=useState<Tab>('overview'),[query,setQuery]=useState(''),[account,setAccount]=useState(''),[status,setStatus]=useState(''),[kind,setKind]=useState(''),[category,setCategory]=useState(''),[start,setStart]=useState(''),[end,setEnd]=useState(''),[classId,setClassId]=useState('');

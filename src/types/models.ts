@@ -47,8 +47,12 @@ export interface AcademicYear {
   status: AcademicYearStatus;
 }
 
+export interface ClassLevel { id: string; name: string; }
+
 export interface SchoolClass {
   id: string;
+  /** Optional sub-levels the chairperson adds inside the class (e.g. ሀ / ለ). */
+  sublevels?: ClassLevel[];
   name: string;
   level: string;
   division_id?: string;
@@ -114,6 +118,8 @@ export interface AttendanceSession {
   academicYearId: string;
   date: string;
   sessionName: string;
+  /** Tenant-owned lesson slot used to record this session. */
+  scheduleId?: string;
   recordedBy: string;
   source?: AttendanceSource;
   recordedByRole?: Role;
@@ -399,6 +405,7 @@ export interface AuditLog {
 export interface SystemSettings {
   schoolName: string;
   expenseThreshold: number;
+  /** Deprecated fixed labels kept only for upgrading older saved data; new attendance uses lessonSchedules. */
   sessionNames: string[];
   defaultCalendar: "et" | "gc";
   defaultLanguage: "am" | "om" | "en";
@@ -408,7 +415,7 @@ export interface SystemSettings {
   acknowledgedExpenseIds: string[];
 }
 
-export type SyncKind = "attendance" | "attendance_correct" | "organization_save" | "task_update" | "asset_issue" | "asset_return" | "finance_payment" | "phase3_save" | "phase3_read";
+export type SyncKind = "attendance" | "attendance_correct" | "organization_save" | "task_update" | "asset_issue" | "asset_return" | "finance_payment" | "phase3_save" | "phase3_read" | "class_save" | "assessment_save" | "schedule_save" | "schedule_remove";
 export type SyncStatus = "pending" | "syncing" | "error" | "conflict" | "synced";
 export interface SyncItem {
   clientUuid: string;
@@ -449,6 +456,8 @@ export interface Teacher {
   gender: Gender;
   status: TeacherStatus;
   classIds: string[];
+  /** Optional "classId:levelId" picks; a class without picks covers all its levels. */
+  levelKeys?: string[];
   /** Linked sign-in account (users[].id), optional. */
   userId?: string;
   joinDate: string;
@@ -483,6 +492,8 @@ export interface Assessment {
   academicYearId: string;
   classId: string;
   studentId: string;
+  /** Optional level inside the class. */
+  level_id?: string;
   subject: string;
   /** Continuous assessment, out of 40. */
   coursework: number;

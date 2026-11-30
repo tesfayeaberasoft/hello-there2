@@ -129,6 +129,8 @@ export const admin = {
   "expenseThreshold": "የወጪ ግምገማ ገደብ",
   "monthlyContribution": "ወርሃዊ መዋጮ",
   "sessionNames": "የክትትል ክፍለ ጊዜ ስሞች (በኮማ ይለዩ)",
+  "dynamicSchedules": "የትምህርትና የክትትል መርሐ-ግብሮች",
+  "dynamicSchedulesHint": "ለእያንዳንዱ ክፍል ቀን፣ ሰዓት፣ መምህርና የትምህርት ዓይነት ይምረጡ። እነዚህ ምርጫዎች በመምህር ገጽና በክትትል ምዝገባ ላይ ይታያሉ።",
   "defaultCalendar": "ነባሪ የቀን አቆጣጠር",
   "defaultLanguage": "ነባሪ ቋንቋ",
   "et": "ኢትዮጵያ",

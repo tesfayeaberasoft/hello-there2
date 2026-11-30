@@ -20,7 +20,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 
 import { StatCard } from "@/components/common/StatCard";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
-import { Users, BookOpen, CalendarDays, Wallet, Package, ListChecks, Shield, Music, TrendingUp, HardDrive, UserPlus, Megaphone, ArrowLeftRight, PackageMinus, PackageCheck, Wrench, Plus } from "lucide-react";
+import { Users, BookOpen, CalendarDays, Wallet, Package, ListChecks, Shield, Music, TrendingUp, HardDrive, UserPlus, Megaphone, ArrowLeftRight, PackageMinus, PackageCheck, Wrench, Plus, GraduationCap } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Role } from "@/types/models";
 import type { Permission } from "@/lib/permissions";
@@ -30,6 +30,7 @@ import { todayIso } from "@/lib/ethiopian-calendar";
 import { formatETB } from "@/lib/format";
 import { useSyncQueue } from "@/lib/sync-queue";
 import { useScopedPath } from "@/hooks/use-scoped-path";
+import { assignedLessonsForTeacher } from "@/lib/rules/education";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -53,6 +54,7 @@ export function DashboardPage(){
  if(!user)return null;
  const role=user.role,pk=presentationKey(role),own=db.students.find(s=>s.id===user.studentId);
  const assigned=db.classes.filter(c=>c.teacherIds.includes(user.id)||user.classIds?.includes(c.id));
+ const teacherLessons=role==='teacher'?assignedLessonsForTeacher(user,db.teachers,db.classes,db.lessonSchedules):[];
  const classIds=role==='student'?(own?[own.classId]:[]):assigned.map(c=>c.id);
  const sessions=db.attendanceSessions.filter(s=>(role!=='student'&&role!=='teacher')||classIds.includes(s.classId));
  const records=sessions.flatMap(s=>s.records.filter(r=>role!=='student'||r.studentId===own?.id));
@@ -79,7 +81,7 @@ export function DashboardPage(){
  manager:[{id:'student',label:q.student,perm:'students.register',icon:UserPlus},{id:'user',label:q.user,perm:'admin.users',icon:Shield},{id:'event',label:q.event,perm:'events.manage',icon:CalendarDays},{id:'announcement',label:q.announcement,perm:'announcements.create_all',icon:Megaphone},{id:'task',label:q.task,perm:'tasks.manage',icon:ListChecks}],
  finance:[{id:'Income',label:q.income,perm:'finance.record',icon:TrendingUp},{id:'Expense',label:q.expense,perm:'finance.record',icon:Wallet},{id:'transfer',label:q.transfer,perm:'finance.record',icon:ArrowLeftRight}],
  asset:[{id:'issue',label:q.issueAsset,perm:'assets.manage',icon:PackageMinus},{id:'returnPick',label:q.returnAsset,perm:'assets.manage',icon:PackageCheck},{id:'add',label:q.addAsset,perm:'assets.manage',icon:Package},{id:'schedule',label:q.maintenance,perm:'assets.manage',icon:Wrench}],
- teacher:[{id:'record',label:q.record,perm:'attendance.record',icon:CalendarDays},{id:'myClasses',label:q.myClasses,perm:'classes.view',icon:BookOpen}],
+ teacher:[{id:'record',label:q.record,perm:'attendance.record',icon:CalendarDays},{id:'scores',label:t.phase2.education.addScore,perm:'education.view',icon:GraduationCap},{id:'myClasses',label:q.myClasses,perm:'classes.view',icon:BookOpen}],
  development:[{id:'progress',label:q.progress,perm:'development.manage',icon:TrendingUp},{id:'project',label:q.project,perm:'development.manage',icon:Plus},{id:'announcement',label:q.deptAnnouncement,perm:'announcements.create_department',icon:Megaphone}],
  mezmur:[{id:'mezmur',label:q.mezmur,perm:'mezmur.manage',icon:Music},{id:'practice',label:q.practice,perm:'mezmur.manage',icon:CalendarDays},{id:'announcement',label:q.deptAnnouncement,perm:'announcements.create_department',icon:Megaphone}],
  student:[{id:'myProfile',label:q.myProfile,perm:'dashboard.view',icon:Users},{id:'myAttendance',label:q.myAttendance,perm:'attendance.view',icon:CalendarDays},{id:'browse',label:q.songs,perm:'mezmur.library',icon:Music}]
@@ -106,7 +108,7 @@ export function DashboardPage(){
  {role==='asset'&&<Panel title={d.overdueReturns}>{db.assetIssues.filter(i=>i.dueDate<todayIso()&&outstandingQuantity(i)>0).map(i=><p key={i.id} className="border-b py-3 break-words">{db.assets.find(a=>a.id===i.assetId)?.name} · {i.recipientName} · <DateText iso={i.dueDate}/></p>)}</Panel>}
  {role==='development'&&<Panel title={d.projects}>{db.devProjects.map(p=><div key={p.id} className="py-3 border-b"><p>{p.title} · {p.progress}%</p><progress className="w-full accent-brand" value={p.progress} max={100} aria-label={p.title}/></div>)}</Panel>}
  {role==='mezmur'&&<Panel title={d.practiceSchedule}>{db.practiceSchedules.filter(p=>p.date>=todayIso()).slice(0,5).map(p=><p key={p.id} className="border-b py-3 break-words">{p.title} · <DateText iso={p.date}/> · {p.startTime} — {p.endTime} · {p.location}</p>)}</Panel>}
- {role==='teacher'&&<Panel title={d.assignedClasses}>{assigned.length?assigned.map(c=><div key={c.id} className="py-3 border-b break-words"><p>{c.name} · {c.schedule}</p><p className="text-sm text-muted-foreground">{sessions.some(s=>s.classId===c.id&&s.date===todayIso())?d.recorded:d.notRecorded}</p></div>):<EmptyState/>}</Panel>}
+ {role==='teacher'&&<Panel title={t.phase2.education.teacherSchedule}>{teacherLessons.length?teacherLessons.map(lesson=><div key={lesson.id} className="border-b py-3 last:border-0"><p className="break-words font-medium">{t.phase2.education.days[lesson.day]} · {lesson.start}–{lesson.end} · {lesson.subject}</p><p className="break-words text-sm text-muted-foreground">{db.classes.find(c=>c.id===lesson.classId)?.name} · {lesson.room}</p></div>):<EmptyState title={t.phase2.education.noAssignedLessons}/>}</Panel>}
  <div className="grid min-w-0 gap-4 md:grid-cols-2"><Panel title={d.upcomingEvents}>{upcoming.length?upcoming.map(e=><p className="border-b py-3 break-words" key={e.id}>{e.title} · <DateText iso={e.startDate}/></p>):<EmptyState title={d.noUpcoming}/>}</Panel><Panel title={d.myTasks}>{pending.length?pending.slice(0,5).map(task=><p className="border-b py-3 break-words" key={task.id}>{task.title} · <DateText iso={task.dueDate}/>{task.dueDate<todayIso()&&<span className="text-destructive"> · {w.overdue}</span>}</p>):<EmptyState/>}</Panel></div>
  <Panel title={d.recentAnnouncements}>{announcements.length?announcements.map(a=><article className="border-b py-3 break-words" key={a.id}><h3 className="font-semibold">{a.title}</h3><p className="text-sm whitespace-pre-wrap">{a.body}</p></article>):<EmptyState/>}<Button asChild className="tap mt-3" variant="outline"><Link to={scope("/announcements") as "/announcements"}>{t.actions.seeAll}</Link></Button></Panel>
  {quick&&(()=>{const label=actions[pk].find(a=>a.id===quick.split(':')[0])?.label??(quick.startsWith('record')?q.record:undefined);return <QuickHost key={quick} action={quick} {...(label?{title:label}:{})} onDone={closeQuick} onSwitch={setQuick}/>;})()}

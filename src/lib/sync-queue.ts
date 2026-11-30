@@ -1,3 +1,4 @@
+import type { Assessment, LessonSchedule, SchoolClass } from "@/types/models";
 import type { Phase3Mutation } from "@/types/phase3";
 /**
  * Offline sync queue persisted in IndexedDB. Each record carries a device-generated `clientUuid`
@@ -33,13 +34,21 @@ export type SyncPayload =
   | { kind: "asset_return"; data: { issueId: string; input: ReturnInput } }
   | { kind: "finance_payment"; data: FinancePaymentInput }
   | { kind: "phase3_save"; data: Phase3Mutation }
-  | { kind: "phase3_read"; data: { id: string } };
+  | { kind: "phase3_read"; data: { id: string } }
+  | { kind: "class_save"; data: SchoolClass }
+  | { kind: "assessment_save"; data: Omit<Assessment, "id" | "tenant_id"> }
+  | { kind: "schedule_save"; data: Omit<LessonSchedule, "id" | "tenant_id"> & { id?: string } }
+  | { kind: "schedule_remove"; data: { id: string } };
 
 function send(p: SyncPayload, clientUuid: string): Promise<ApiResult<unknown>> {
   switch (p.kind) {
     case "organization_save": return api.organization.save(p.data, clientUuid);
     case "attendance_correct": return api.attendance.correct(p.data, clientUuid);
     case "phase3_save": return api.phase3.save(p.data,clientUuid);
+    case "class_save": return api.classes.save(p.data, clientUuid);
+    case "assessment_save": return api.assessments.save(p.data, clientUuid);
+    case "schedule_save": return api.schedules.save(p.data, clientUuid);
+    case "schedule_remove": return api.schedules.remove(p.data.id, clientUuid);
     case "phase3_read": return api.phase3.read(p.data.id,clientUuid);
     case "attendance":
       return api.attendance.submit({ ...p.data, clientUuid });
@@ -193,6 +202,10 @@ export async function submitOrQueue(payload: SyncPayload, label: string): Promis
       const db = useDb.getState();
       const result = payload.kind === "attendance" ? db.submitAttendance({ ...payload.data, clientUuid: item.clientUuid })
         : payload.kind === "organization_save" ? db.applyOrganizationChange(payload.data)
+        : payload.kind === "class_save" ? db.saveClass(payload.data)
+        : payload.kind === "assessment_save" ? db.saveAssessment(payload.data)
+        : payload.kind === "schedule_save" ? db.saveSchedule(payload.data)
+        : payload.kind === "schedule_remove" ? (db.removeSchedule(payload.data.id), null)
         : payload.kind === "attendance_correct" ? db.correctAttendance(payload.data.id, payload.data.records, payload.data.reason) : null;
       if (result && !result.ok) {
         useSyncQueue.getState().discard(item.clientUuid);

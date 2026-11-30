@@ -10,13 +10,14 @@ describe("role-isolated navigation", () => {
     const hidden = ["membership", "education", "arts", "communication", "secretary"];
     const expected = NAV.filter((n) => can("school_manager", n.perm) && !hidden.includes(n.key)).map((n) => n.key);
     expect(keys("school_manager")).toEqual(expected);
-    expect(keys("school_manager")).toEqual(expect.arrayContaining(["dashboard", "divisions", "students", "classes", "attendance", "finance", "assets", "reports", "mezmur", "events", "tasks", "announcements", "departments", "admin"]));
+    expect(keys("school_manager")).toEqual(expect.arrayContaining(["dashboard", "students", "classes", "attendance", "finance", "assets", "reports", "mezmur", "events", "tasks", "announcements", "departments", "admin"]));
     for (const k of hidden) expect(keys("school_manager")).not.toContain(k);
   });
-  it("teacher has no education or divisions menu", () => {
-    expect(keys("teacher")).not.toContain("education");
+  it("teacher has schedule and score entry but no students or divisions access", () => {
+    expect(keys("teacher")).toEqual(expect.arrayContaining(["dashboard", "t-schedule", "t-scores", "classes", "attendance"]));
+    expect(keys("teacher")).not.toContain("students");
     expect(keys("teacher")).not.toContain("divisions");
-    expect(keys("teacher")).toEqual(expect.arrayContaining(["dashboard", "students", "classes", "attendance"]));
+    expect(can("teacher", "students.view")).toBe(false);
   });
   it("membership head keeps its workspace plus the four shared pages", () => {
     expect(keys("membership_head")).toEqual(["m-home", "m-register", "m-attendance", "m-followup", "m-roles", "events", "tasks", "mezmur", "announcements"]);
@@ -26,7 +27,7 @@ describe("role-isolated navigation", () => {
     expect(homeNavPath("membership_head")).toBe("/membership");
   });
   it("education head keeps its workspace plus shared pages, never the teacher's", () => {
-    expect(keys("education_head")).toEqual(["e-home", "e-divisions", "e-teachers", "e-timetable", "e-attendance", "e-scores", "events", "tasks", "mezmur", "announcements"]);
+    expect(keys("education_head")).toEqual(["e-home", "e-teachers", "e-timetable", "e-attendance", "e-scores", "events", "tasks", "mezmur", "announcements"]);
     expect(keys("education_head")).not.toContain("dashboard");
     expect(primaryNavFor("education_head").every((n) => n.key.startsWith("e-"))).toBe(true);
     expect(homeRouteForRole("education_head")).toBe("/$schoolSlug/education");

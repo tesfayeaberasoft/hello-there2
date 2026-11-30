@@ -4,6 +4,8 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "@fontsource/noto-sans-ethiopic/ethiopic-400.css";
+@import "@fontsource/noto-sans-ethiopic/ethiopic-700.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -358,7 +360,21 @@ thead tr th:last-child { border-top-right-radius: 0.625rem; }
 
 /* The print portal is the only visible surface on paper; app chrome and modal overlays are omitted. */
 .phase3-print { display: none; }
+.report-print { font-family: "Noto Sans Ethiopic", sans-serif; }
+.report-print-heading { display: flex; align-items: center; gap: 4mm; border-bottom: 1px solid var(--border); padding-bottom: 4mm; margin-bottom: 4mm; }
+.report-print h1 { font-size: 18pt; font-family: inherit; }
+.report-print h2 { font-size: 12pt; font-family: inherit; }
+.report-print dl { font-size: 9pt; margin-bottom: 5mm; }
+.report-print dl > div { display: flex; gap: 3mm; }
+.report-print dt { font-weight: 700; }
+.report-print dd { overflow-wrap: anywhere; }
+.report-print table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 9pt; }
+.report-print th, .report-print td { border: 1px solid var(--border); padding: 2mm; overflow-wrap: anywhere; vertical-align: top; }
 @media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  body > .report-print { padding: 0 !important; }
+  .report-print thead { display: table-header-group; }
+  .report-print tr { break-inside: avoid; }
   body > *:not(.phase3-print) { display: none !important; }
   body > .phase3-print { display: block !important; position: static; width: 100%; padding: 12mm; color: var(--foreground); background: var(--card); }
   .phase3-print * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }

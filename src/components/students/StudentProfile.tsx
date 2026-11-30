@@ -6,6 +6,7 @@ import { useDb, type NewStudent } from "@/stores/db";
 import { useCan, useCurrentUser } from "@/hooks/use-session";
 import { Panel } from "@/components/common/Panel";
 import { Field } from "@/components/common/Field";
+import { LevelPick } from "@/components/common/LevelPick";
 import { DateField } from "@/components/common/DateField";
 import { DateText } from "@/components/common/DateText";
 import { StatusBadge } from "@/components/common/StatusBadge";
@@ -78,13 +79,14 @@ export function StudentFields({ value, onChange, classes }: { value: NewStudent;
         </select>
       </Field>
       <Field label={s.class}>
-        <select className={selectClass} value={value.classId} onChange={(e) => onChange({ ...value, classId: e.target.value })}>
+        <select className={selectClass} value={value.classId} onChange={(e) => { const { level_id: _drop, ...rest } = value; onChange({ ...rest, classId: e.target.value }); }}>
           <option value="">{s.select}</option>
           {classes.map((c) => (
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
         </select>
       </Field>
+      <LevelPick classes={classes} classId={value.classId} value={value.level_id} onChange={(level_id) => { const { level_id: _drop, ...rest } = value; onChange(level_id ? { ...rest, level_id } : rest); }} />
       <label className="tap flex min-h-11 items-center gap-3">
         <input type="checkbox" className="h-5 w-5 accent-brand" checked={value.photoConsent} onChange={(e) => onChange({ ...value, photoConsent: e.target.checked })} />
         {s.photoConsent}
@@ -251,8 +253,6 @@ export function StudentProfile({ id, embedded = false }: { id: string; embedded?
     [s.christianName, st.christianName],
     [s.gender, s[st.gender]],
     [s.class, db.classes.find((c) => c.id === st.classId)?.name],
-    [t.organization.division, db.divisions.find(d => d.id === st.division_id)?.name],
-    [t.organization.level, db.levels.find(l => l.id === st.level_id)?.name],
     [s.birthDate, <DateText key="b" iso={st.birthDate} />],
     [s.phone, st.phone],
     [s.address, st.address],

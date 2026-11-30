@@ -1,3 +1,4 @@
+import { DepartmentReportAction } from '@/components/reports/DepartmentReportAction';
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, Contact, KeyRound, UserCheck, Pencil, Users, UsersRound, ArrowRightLeft, Plus } from "lucide-react";
@@ -33,7 +34,7 @@ const STATUSES: StudentStatus[] = ["active", "inactive", "transferred", "graduat
 const TONE = { active: "success", inactive: "muted", transferred: "info", graduated: "gold" } as const;
 
 export function MembershipPage() {
-  return <RequirePerm perm="membership.view"><Membership /></RequirePerm>;
+  return <RequirePerm perm="membership.view"><DepartmentReportAction department="membership" /><Membership /></RequirePerm>;
 }
 
 function Membership() {

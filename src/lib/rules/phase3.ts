@@ -15,7 +15,9 @@ const SHARED_SEGMENTS = new Set(['mezmur-library', 'announcements', 'events', 't
 const CHAIRPERSON_HIDDEN_DEPARTMENTS = new Set(['mezmur', 'arts', 'communication', 'secretary']);
 
 export function workspaceAllows(role: User['role'] | undefined, path: string): boolean {
-  const segment = path.split('/').filter(Boolean).at(-1) ?? '';
+  const segments = path.split('/').filter(Boolean);
+  const segment = segments.at(-1) ?? '';
+  if (role === 'teacher' && segments.includes('students')) return false;
   if (SHARED_SEGMENTS.has(segment)) return true;
   if ((role === 'school_manager' || role === 'manager') && CHAIRPERSON_HIDDEN_DEPARTMENTS.has(segment)) return false;
   const own: Partial<Record<User['role'],string>> = {mezmur_head:'mezmur',mezmur:'mezmur',arts_head:'arts',communication_head:'communication',secretary:'secretary'};

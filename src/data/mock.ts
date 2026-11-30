@@ -71,12 +71,14 @@ export const users: User[] = [
   { id: "u-old", username: "abebe", fullName: "አበበ ከበደ", email: "abebe@kidusmikael.org", phone: "0921234567", role: "teacher", active: false, classIds: [], failedLogins: 5, createdAt: "2024-09-01" },
 ];
 
-export const sessionNames = [...t.domain.sessions];
+/** No fixed attendance slots: each school configures lessonSchedules instead. */
+export const sessionNames: string[] = [];
+const historicalSessionNames = t.domain.legacySessions;
 
 export const classes: SchoolClass[] = t.domain.classes.map((c, i) => ({
   id: `c-${i + 1}`, ...c, academicYearId: "ay-2019",
   teacherIds: i === 0 ? ["u-teacher"] : i === 1 ? ["u-teacher", "u-teacher2"] : ["u-teacher2", "u-teacher3"],
-  room: `ክፍል ${i + 1}`, schedule: sessionNames.join("፣ "), color: ["gold", "orange", "brand"][i] ?? "brand",
+  room: `ክፍል ${i + 1}`, schedule: "", color: ["gold", "orange", "brand"][i] ?? "brand",
 }));
 
 const MALE = ["ሚካኤል", "ዳንኤል", "ናትናኤል", "ዮናታን", "አቤል", "ሳሙኤል", "ኢዮብ", "በረከት", "ሔኖክ", "ኪሩቤል", "ቢንያም", "ያሬድ"] as const;
@@ -133,7 +135,7 @@ export const attendanceSessions: AttendanceSession[] = classes.flatMap((c) =>
       classId: c.id,
       academicYearId: "ay-2019",
       date,
-      sessionName: sessionNames[TEACHING_WEEKDAYS.indexOf(new Date(`${date}T12:00:00Z`).getUTCDay() as 0 | 2 | 4 | 6)] ?? t.domain.sessions[3] ?? "",
+      sessionName: historicalSessionNames[TEACHING_WEEKDAYS.indexOf(new Date(`${date}T12:00:00Z`).getUTCDay() as 0 | 2 | 4 | 6)] ?? historicalSessionNames[3] ?? "",
       recordedBy: teacher,
       createdAt: `${date}T${new Date(`${date}T12:00:00Z`).getUTCDay() === 0 ? "09:30" : "15:30"}:00`,
       records: students

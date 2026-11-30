@@ -1,4 +1,5 @@
-import type { Assessment, LessonSchedule } from "@/types/models";
+import { inLevel, teacherCovers } from "@/lib/rules/classes";
+import type { Assessment, LessonSchedule, SchoolClass, Student, Teacher, User } from "@/types/models";
 
 /** "HH:MM" → minutes since midnight; NaN when malformed. */
 export function toMinutes(hhmm: string): number {
@@ -63,10 +64,10 @@ export function performanceLevel(score: number): PerformanceLevel {
 export interface RankedStudent { studentId: string; average: number; subjects: number; rank: number; level: PerformanceLevel }
 
 /** Average of each student's final scores in one class/year; equal averages share a rank (1, 1, 3). */
-export function rankClass(assessments: readonly Assessment[], classId: string, academicYearId: string): RankedStudent[] {
+export function rankClass(assessments: readonly Assessment[], classId: string, academicYearId: string, levelId?: string): RankedStudent[] {
   const by = new Map<string, number[]>();
   for (const a of assessments) {
-    if (a.classId !== classId || a.academicYearId !== academicYearId) continue;
+    if (a.classId !== classId || a.academicYearId !== academicYearId || !inLevel(a.level_id, levelId)) continue;
     by.set(a.studentId, [...(by.get(a.studentId) ?? []), finalScore(a)]);
   }
   const rows = [...by.entries()].map(([studentId, scores]) => ({
@@ -95,4 +96,55 @@ export function teacherAttendanceSummary(
     late: mine.filter((r) => r.status === "late").length,
     flagged: absent >= 2,
   };
+}
+
+export function teacherForUser(teachers: readonly Teacher[], user: Pick<User, "id">): Teacher | undefined {
+  return teachers.find((teacher) => teacher.userId === user.id || teacher.id === `t-${user.id}`);
+}
+
+/** Class assignment accepts both the staff account link and the education department's teacher record. */
+export function assignedClassesForTeacher(
+  user: Pick<User, "id" | "classIds">,
+  teachers: readonly Teacher[],
+  classes: readonly SchoolClass[],
+): SchoolClass[] {
+  const teacher = teacherForUser(teachers, user);
+  return classes.filter((schoolClass) =>
+    schoolClass.teacherIds.includes(user.id) ||
+    !!user.classIds?.includes(schoolClass.id) ||
+    !!teacher?.classIds.includes(schoolClass.id));
+}
+
+/** A teacher sees only lessons assigned to them; account-only legacy assignments fall back to their classes. */
+export function assignedLessonsForTeacher(
+  user: Pick<User, "id" | "classIds">,
+  teachers: readonly Teacher[],
+  classes: readonly SchoolClass[],
+  lessons: readonly LessonSchedule[],
+): LessonSchedule[] {
+  const teacher = teacherForUser(teachers, user);
+  const classIds = new Set(assignedClassesForTeacher(user, teachers, classes).map((schoolClass) => schoolClass.id));
+  return lessons.filter((lesson) => teacher ? lesson.teacherId === teacher.id : classIds.has(lesson.classId));
+}
+
+/** Mirrors the backend rule: teachers can score only their own class/year/subject and enrolled students. */
+export function teacherCanEnterScore(
+  user: Pick<User, "id" | "role" | "classIds">,
+  teachers: readonly Teacher[],
+  classes: readonly SchoolClass[],
+  students: readonly Student[],
+  lessons: readonly LessonSchedule[],
+  input: Pick<Assessment, "classId" | "studentId" | "academicYearId" | "subject" | "level_id">,
+): boolean {
+  if (user.role !== "teacher" || !input.subject.trim()) return false;
+  if (!assignedClassesForTeacher(user, teachers, classes).some((schoolClass) => schoolClass.id === input.classId)) return false;
+  const student = students.find((candidate) => candidate.id === input.studentId && candidate.status === "active");
+  if (!student?.enrollments.some((enrollment) => enrollment.classId === input.classId && enrollment.academicYearId === input.academicYearId && enrollment.status === "enrolled")) return false;
+  const teacher = teacherForUser(teachers, user);
+  if (teacher?.classIds.includes(input.classId) && teacher.levelKeys?.length && !teacherCovers(teacher.classIds, teacher.levelKeys, input.classId, input.level_id)) return false;
+  return assignedLessonsForTeacher(user, teachers, classes, lessons).some((lesson) =>
+    lesson.classId === input.classId &&
+    lesson.academicYearId === input.academicYearId &&
+    lesson.subject.trim() === input.subject.trim() &&
+    (!lesson.level_id || !input.level_id || lesson.level_id === input.level_id));
 }

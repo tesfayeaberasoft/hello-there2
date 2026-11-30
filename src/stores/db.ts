@@ -6,6 +6,7 @@ import { can } from "@/lib/permissions";
 import { generateTempPassword } from "@/lib/rules/accounts";
 import { upgradeSchoolDomain } from "@/lib/rules/domain-migration";
 import { canSaveClass } from "@/lib/rules/school-domain";
+import { canManageClasses } from "@/lib/rules/classes";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import * as seed from "@/data/mock";
@@ -26,15 +27,17 @@ import {
   validateReturn,
   type ReturnInput,
 } from "@/lib/rules/assets";
-import { attendanceSource, attendanceRoster, findSessionConflict } from "@/lib/rules/attendance";
+import { attendanceScheduleOptions, attendanceSessionName, attendanceSource, attendanceRoster, findSessionConflict } from "@/lib/rules/attendance";
 import type { AttendanceInput } from "@/services/api";
 import { activatePhase2Samples } from "@/lib/rules/phase2-seed";
-import { findScheduleConflict, validScore, type ScheduleDraft } from "@/lib/rules/education";
+import { completeReportSamples, restoreReportSamples } from "@/lib/rules/report-seed";
+import { findScheduleConflict, teacherCanEnterScore, validScore, type ScheduleDraft } from "@/lib/rules/education";
 import { nextStudentCode } from "@/lib/rules/membership";
 import type { StudentStatus, TeacherSessionStatus } from "@/types/models";
 import { useAuth } from "./auth";
 import { useTenant } from "./tenant";
 import { usePlatform } from "./platform";
+import { managerToUser } from "@/lib/rules/schools";
 import {
   DEFAULT_TENANT_ID,
   DEFAULT_TENANT_SLUG,
@@ -236,6 +239,12 @@ function rawTenantSeedData(
   };
 }
 
+/** Remove untouched generic department samples that older versions seeded into non-demo schools. */
+export function stripGenericPhase3Samples(data: Partial<DbData>, tenantId: string): void {
+  if (!Array.isArray(data.phase3Records)) return;
+  data.phase3Records = data.phase3Records.filter(r => !(r.id.startsWith(`${tenantId}-p3-`) && r.version === 1 && r.versions.length === 0 && r.updatedAt === r.createdAt));
+}
+
 export function tenantSeedData(school: (Pick<School, "slug" | "schoolName"> & Partial<Pick<School, "id">>) | null | undefined, manager?: User): DbData {
   const data = rawTenantSeedData(school, manager);
   const tenantId = school?.id ?? DEFAULT_TENANT_ID;
@@ -244,7 +253,10 @@ export function tenantSeedData(school: (Pick<School, "slug" | "schoolName"> & Pa
   upgradeOrganization(data, tenantId);
   activatePhase2Samples(data, tenantId);
   delete (data as Partial<DbData>).phase3Records;
-  seedPhase3(data, tenantId);
+  // Only demo schools get department samples; a new school's ግንኙነት/ኪነ-ጥበብ/መዝሙር/ጸሐፊ lists start empty.
+  if (school && !isDemoTenant(school.slug)) data.phase3Records = [];
+  else seedPhase3(data, tenantId);
+  if (school && isDemoTenant(school.slug)) completeReportSamples(data, tenantId, school.slug);
   return data;
 }
 
@@ -286,6 +298,7 @@ interface DbActions {
   /** Loads the given school's own records (or a fresh dataset), so nothing crosses schools. */
   activateTenant: (school: School | null, manager?: User) => void;
   resetDemo: () => void;
+  restoreReportDemo: () => boolean;
   savePhase3: (record: Phase3Record) => Result<Phase3Record>;
   markPhase3Read: (id: string) => Result;
   logAudit: (module: string, action: string, entity: string, entityId: string, details: string) => void;
@@ -323,6 +336,8 @@ interface DbActions {
   promoteStudents: (toYearId: string, promotions: Promotion[]) => Result<number>;
   addClass: (c: Omit<SchoolClass, "id">) => void;
   updateClass: (id: string, patch: Partial<SchoolClass>) => void;
+  /** Idempotent create-or-update by id; chairperson only. */
+  saveClass: (c: SchoolClass) => Result<null>;
 
   // Attendance
   submitAttendance: (input: AttendanceInput) => Result<AttendanceSession>;
@@ -479,6 +494,10 @@ export function migrateDbData(persisted: unknown, version: number, tenantSlug: s
     const source = attendanceSource({ ...session, ...(role ? { recordedByRole: role } : {}) });
     return { ...session, source, ...(role ? { recordedByRole: role } : {}), records: session.records.map(r => ({ ...r, source })) };
   }) ?? [];
+  if (version < 10 && tenantSlug && !isDemoTenant(tenantSlug)) stripGenericPhase3Samples(data, tenantId);
+  if (version < 9 && data.users) {
+    data.users = data.users.map((u) => (u.tenantId ? u : { ...u, tenantId }));
+  }
   return data as DbData;
 }
 
@@ -512,6 +531,9 @@ export const useDb = create<DbState>()(
           const tid = school?.id ?? null;
           const nextKey = tenantDbKey(slug);
           if (get().tenantSlug === slug && get().tenantId === tid && activeDbKey === nextKey) {
+            if (tid && get().users.some((u) => !u.tenantId)) {
+              set((s) => ({ users: s.users.map((u) => (u.tenantId ? u : { ...u, tenantId: tid })) }));
+            }
             if (manager && !get().users.some((u) => u.id === manager.id)) {
               set((s) => ({ users: [...s.users, { ...manager, ...(tid ? { tenantId: tid } : {}) }] }));
             }
@@ -532,6 +554,7 @@ export const useDb = create<DbState>()(
             // Synchronous for localStorage: replaces every record list with this school's saved copy.
             void useDb.persist.rehydrate();
             const prevSettings = get().settings;
+            const unscopedUsers = tid !== null && get().users.some((u) => !u.tenantId);
             const needsBajaNameUpgrade =
               school &&
               isDemoTenant(school.slug) &&
@@ -539,6 +562,7 @@ export const useDb = create<DbState>()(
             set({
               tenantSlug: slug,
               tenantId: tid,
+              ...(unscopedUsers ? { users: get().users.map((u) => (u.tenantId ? u : { ...u, tenantId: tid })) } : {}),
               ...(needsBajaNameUpgrade ? { settings: { ...prevSettings, schoolName: school.schoolName } } : {}),
             });
           } else {
@@ -551,6 +575,17 @@ export const useDb = create<DbState>()(
         resetDemo: () => {
           const slug = get().tenantSlug;
           set(tenantSeedData(slug ? useTenant.getState().getSchool(slug) : null));
+        },
+        restoreReportDemo: () => {
+          const state = get();
+          const uid = useAuth.getState().userId;
+          const mgr = uid ? usePlatform.getState().managers.find((m) => m.id === uid) : undefined;
+          const actor = state.users.find((u) => u.id === uid) ?? (mgr ? managerToUser(mgr) : undefined);
+          const school = state.tenantSlug ? useTenant.getState().getSchool(state.tenantSlug) : undefined;
+          if (!school || school.id !== state.tenantId || !isDemoTenant(school.slug) || !actor?.active || actor.tenantId !== school.id || (actor.schoolSlug && actor.schoolSlug !== school.slug) || (actor.role !== 'manager' && actor.role !== 'school_manager')) return false;
+          const patch = restoreReportSamples(state, tenantSeedData(school), school.slug);
+          set(patch);
+          return true;
         },
         logAudit: audit,
         savePhase3: (record) => {
@@ -814,7 +849,9 @@ export const useDb = create<DbState>()(
         },
         saveAssessment: (input) => {
           const s = get();
-          if (!validScore(input) || !input.subject.trim() || !s.students.some((x) => x.id === input.studentId)) return fail(t.validation.required);
+          const actor = s.users.find((user) => user.id === useAuth.getState().userId);
+          if (!validScore(input) || !input.subject.trim()) return fail(t.validation.required);
+          if (!actor || !teacherCanEnterScore(actor, s.teachers, s.classes, s.students, s.lessonSchedules, input)) return fail(t.toast.noPermission);
           const tid = s.tenantId ?? DEFAULT_TENANT_ID;
           const prev = s.assessments.find((a) => a.studentId === input.studentId && a.classId === input.classId && a.academicYearId === input.academicYearId && a.subject.trim() === input.subject.trim());
           const row: Assessment = { ...input, subject: input.subject.trim(), id: prev?.id ?? uuid(), tenant_id: tid };
@@ -862,15 +899,25 @@ export const useDb = create<DbState>()(
         },
         addClass: (c) => {
           const cls: SchoolClass = { ...c, id: uuid() };
-          if (!canSaveClass(get().classes, cls, { divisions: get().divisions, levels: get().levels, tenantId: get().tenantId ?? DEFAULT_TENANT_ID })) return;
+          if (!canSaveClass(get().classes, cls)) return;
           set((s) => ({ classes: [...s.classes, cls] }));
           audit("ክፍሎች", "መፍጠር", "ክፍል", cls.id, cls.name);
         },
         updateClass: (id, patch) => {
           const current = get().classes.find(c => c.id === id);
-          if (!current || !canSaveClass(get().classes, { ...current, ...patch }, { divisions: get().divisions, levels: get().levels, tenantId: get().tenantId ?? DEFAULT_TENANT_ID })) return;
+          if (!current || !canSaveClass(get().classes, { ...current, ...patch })) return;
           set((s) => ({ classes: s.classes.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
           audit("ክፍሎች", "ማሻሻል", "ክፍል", id, get().classes.find((c) => c.id === id)?.name ?? "");
+        },
+
+        saveClass: (c) => {
+          const actor = get().users.find(u => u.id === useAuth.getState().userId);
+          if (!actor || !canManageClasses(actor.role)) return fail(t.toast.noPermission);
+          if (!canSaveClass(get().classes, c)) return fail(t.students.invalid);
+          const exists = get().classes.some(x => x.id === c.id);
+          set((s) => ({ classes: exists ? s.classes.map(x => x.id === c.id ? { ...x, ...c } : x) : [...s.classes, c] }));
+          audit("ክፍሎች", exists ? "ማሻሻል" : "መፍጠር", "ክፍል", c.id, c.name);
+          return ok(null);
         },
 
         submitAttendance: (input) => {
@@ -882,7 +929,10 @@ export const useDb = create<DbState>()(
           const yearId = cls?.academicYearId ?? input.academicYearId;
           const year = s.academicYears.find(y => y.id === yearId && y.status === "active");
           const groupValid = !!cls || source === "membership" && (input.classId === "membership:all" || s.divisions.some(d => `division:${d.id}` === input.classId && d.tenant_id === (s.tenantId ?? DEFAULT_TENANT_ID) && d.active && !d.archived));
-          if (!groupValid || !year || input.date > todayIso() || input.date < year.startDate || input.date > year.endDate || !s.settings.sessionNames.includes(input.sessionName)) return fail(t.validation.invalid);
+          if (!groupValid || !year || input.date > todayIso() || input.date < year.startDate || input.date > year.endDate) return fail(t.validation.invalid);
+          const slot = attendanceScheduleOptions(s.lessonSchedules, input.classId, year.id, input.date, source).find((lesson) => lesson.id === input.scheduleId);
+          const sessionName = slot ? attendanceSessionName(slot, s.classes, source === "membership") : "";
+          if (!slot || !slot.id || sessionName !== input.sessionName) return fail(t.validation.invalid);
           if (source === "teacher" && !cls?.teacherIds.includes(actor.id) && !actor.classIds?.includes(input.classId)) return fail(t.toast.noPermission);
           const roster = attendanceRoster(s.students, s.classes, input.classId, year.id, source);
           if (!roster.length || input.records.length !== roster.length || new Set(input.records.map(r => r.studentId)).size !== roster.length || input.records.some(r => !roster.some(st => st.id === r.studentId) || !["present", "absent", "late"].includes(r.status))) return fail(t.validation.invalid);
@@ -898,6 +948,7 @@ export const useDb = create<DbState>()(
             recordedBy: actor.id,
             recordedByRole: actor.role,
             createdAt: nowIso(),
+            scheduleId: slot.id,
             ...(input.clientUuid ? { clientUuid: input.clientUuid } : {}),
             records: input.records.map(r => ({ ...r, source })),
           };
@@ -1253,7 +1304,7 @@ export const useDb = create<DbState>()(
     },
     {
       name: "ssms-db-v1",
-      version: 8,
+      version: 10,
       // v5 adds organizational records and links without reseeding accounts or historical values.
       migrate: (persisted, version) => migrateDbData(persisted, version, activeDbSlug),
       // Each school persists under its own key (see tenantDbKey) — the key follows activateTenant.

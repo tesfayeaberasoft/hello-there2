@@ -20,7 +20,7 @@ import { rowOpen } from "@/components/common/clickable";
 import type { AttendanceRecord, AttendanceSession, AttendanceSource, AttendanceStatus } from "@/types/models";
 import { t } from "@/i18n";
 import { todayIso } from "@/lib/ethiopian-calendar";
-import { attendanceForRole, attendanceRoster, attendanceSource, findSessionConflict, studentSummary, summarize } from "@/lib/rules/attendance";
+import { attendanceForRole, attendanceRoster, attendanceScheduleOptions, attendanceSessionName, attendanceSource, findSessionConflict, studentSummary, summarize } from "@/lib/rules/attendance";
 import { submitOrQueue, useSyncQueue } from "@/lib/sync-queue";
 
 const a = t.attendance;
@@ -33,7 +33,7 @@ export function AttendancePage({ quick }: { quick?: Quick } = {}) {
   const [stream, setStream] = useState<AttendanceSource>("teacher");
   const [recording, setRecording] = useState(!!quick?.action.startsWith("record"));
   const [group, setGroup] = useState(quick?.action.startsWith("record:") ? quick.action.slice(7) : membership ? "membership:all" : "");
-  const [date, setDate] = useState(todayIso), [sessionName, setSessionName] = useState("");
+  const [date, setDate] = useState(todayIso), [scheduleId, setScheduleId] = useState("");
   const [marks, setMarks] = useState<Record<string, AttendanceStatus>>({});
   const [busy, setBusy] = useState(false), [detailId, setDetailId] = useState<string | null>(null);
   const [correction, setCorrection] = useState<AttendanceSession | null>(null), [reason, setReason] = useState("");
@@ -43,10 +43,12 @@ export function AttendancePage({ quick }: { quick?: Quick } = {}) {
   const assigned = (id: string) => db.classes.some(c => c.id === id && (c.teacherIds.includes(user?.id ?? "") || user?.classIds?.includes(id)));
   const year = db.academicYears.find(y => y.status === "active");
   const classes = db.classes.filter(c => c.academicYearId === year?.id && (membership || assigned(c.id)));
-  const divisions = db.divisions.filter(d => d.tenant_id === db.tenantId && d.active && !d.archived);
-  const groups = [...(membership ? [{ id: "membership:all", name: a.allMembers }, ...divisions.map(d => ({ id: `division:${d.id}`, name: d.name }))] : []), ...classes];
+  const groups = [...(membership ? [{ id: "membership:all", name: a.allMembers }] : []), ...classes];
   const groupName = (id: string) => id === "membership:all" ? a.allMembers : id.startsWith("division:") ? db.divisions.find(d => d.id === id.slice(9))?.name : db.classes.find(c => c.id === id)?.name;
   const roster = attendanceRoster(db.students, db.classes, group, year?.id ?? "", source);
+  const scheduleOptions = attendanceScheduleOptions(db.lessonSchedules, group, year?.id ?? "", date, source);
+  const selectedSchedule = scheduleOptions.find((lesson) => lesson.id === scheduleId);
+  const sessionName = selectedSchedule ? attendanceSessionName(selectedSchedule, db.classes, source === "membership") : "";
   const visible = attendanceForRole(db.attendanceSessions, user?.role, oversight ? stream : undefined)
     .filter(s => user?.role === "student" ? s.records.some(r => r.studentId === user.studentId) : user?.role !== "teacher" || assigned(s.classId));
   const history = visible.filter(s => (!historyGroup || s.classId === historyGroup) && (!historyDate || s.date === historyDate)).sort((x, y) => y.date.localeCompare(x.date));
@@ -58,8 +60,8 @@ export function AttendancePage({ quick }: { quick?: Quick } = {}) {
   const change = (run: () => void) => { if (Object.keys(marks).length) { toast.error(a.unsaved); return; } run(); };
   const toggles = (id: string, status: AttendanceStatus | undefined, update: (s: AttendanceStatus) => void) => <div className="flex flex-wrap gap-1" role="group" aria-label={db.students.find(st => st.id === id)?.fullName ?? a.name}>{statuses.map(s => <Button type="button" key={s} variant={s === status ? "default" : "outline"} className="tap min-h-11 px-3" aria-pressed={s === status} disabled={busy} onClick={() => update(s)}>{a[s]}</Button>)}</div>;
   async function submit() {
-    if (busy || !record || !year || !complete || !groups.some(g => g.id === group) || !date || date > todayIso() || date < year.startDate || date > year.endDate || !db.settings.sessionNames.includes(sessionName)) { toast.error(a.invalid); return; }
-    const key = { classId: group, academicYearId: year.id, date, sessionName, source };
+    if (busy || !record || !year || !complete || !groups.some(g => g.id === group) || !date || date > todayIso() || date < year.startDate || date > year.endDate || !selectedSchedule || !sessionName) { toast.error(a.invalid); return; }
+    const key = { classId: group, academicYearId: year.id, date, sessionName, scheduleId: selectedSchedule.id, source };
     if (findSessionConflict(db.attendanceSessions, key)) { toast.error(a.conflict); return; }
     const records: AttendanceRecord[] = [];
     for (const st of roster) { const status = marks[st.id]; if (!status) return; records.push({ studentId: st.id, status, source }); }
@@ -67,7 +69,7 @@ export function AttendancePage({ quick }: { quick?: Quick } = {}) {
     try {
       const result = await submitOrQueue({ kind: "attendance", data: { ...key, records } }, `${a.title} — ${groupName(group)} — ${date}`);
       if (!result.ok) { toast.error(result.conflict ? a.conflict : result.error); return; }
-      toast.success(result.queued ? a.queued : a.success); setMarks({}); setRecording(false);
+      toast.success(result.queued ? a.queued : a.success); setMarks({}); setScheduleId(""); setRecording(false);
     } catch { toast.error(a.failed); } finally { setBusy(false); }
   }
   async function correct() {
@@ -92,7 +94,7 @@ export function AttendancePage({ quick }: { quick?: Quick } = {}) {
       </Panel>
     </>}
     <Dialog open={recording && record} onOpenChange={o => { if (!busy) setRecording(o); }}><SafeDialogContent className="sm:max-w-4xl" sheetClassName="max-w-4xl"><DialogHeader className={safeDialog.header}><DialogTitle>{quick?.title ?? a.record}</DialogTitle><DialogDescription>{membership ? a.membershipStream : a.teacherStream}</DialogDescription></DialogHeader><DialogBody>
-      <div className="grid gap-3 md:grid-cols-3"><Field label={a.group}><select className={selectClass} value={group} disabled={busy} onChange={e => change(() => setGroup(e.target.value))}><option value="">{a.select}</option>{groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></Field><Field label={a.date}><DateField value={date} onChange={v => change(() => setDate(v))} /></Field><Field label={a.session}><select className={selectClass} value={sessionName} disabled={busy} onChange={e => change(() => setSessionName(e.target.value))}><option value="">{a.select}</option>{db.settings.sessionNames.map(n => <option key={n}>{n}</option>)}</select></Field></div>
+      <div className="grid gap-3 md:grid-cols-3"><Field label={a.group}><select className={selectClass} value={group} disabled={busy} onChange={e => change(() => { setGroup(e.target.value); setScheduleId(""); })}><option value="">{a.select}</option>{groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></Field><Field label={a.date}><DateField value={date} onChange={v => change(() => { setDate(v); setScheduleId(""); })} /></Field><Field label={a.session}><select className={selectClass} value={scheduleId} disabled={busy} onChange={e => change(() => setScheduleId(e.target.value))}><option value="">{a.select}</option>{scheduleOptions.map(lesson => <option key={lesson.id} value={lesson.id}>{attendanceSessionName(lesson, db.classes, source === "membership")}</option>)}</select></Field></div>
       <fieldset disabled={busy} className="mt-4 min-w-0 space-y-3"><legend>{a.markAll}</legend><div className="flex flex-wrap gap-2">{statuses.map(status => <Button key={status} variant="outline" disabled={!roster.length} onClick={() => setMarks(Object.fromEntries(roster.map(st => [st.id, status])))}>{a[status]}</Button>)}<Button variant="ghost" onClick={() => setMarks({})}>{a.clear}</Button></div>{!roster.length ? <p>{a.empty}</p> : roster.map(st => <article key={st.id} className="flex min-w-0 flex-col gap-3 border-b py-3 sm:flex-row sm:items-center sm:justify-between"><p className="flex min-w-0 items-center gap-2 break-words"><UserAvatar user={st} className="h-8 w-8 shrink-0" /><span className="min-w-0 break-words">{st.fullName}</span></p>{toggles(st.id, marks[st.id], status => setMarks(m => ({ ...m, [st.id]: status })))}</article>)}</fieldset>
     </DialogBody><DialogFooter className={safeDialog.footer}><Button variant="outline" disabled={busy} onClick={() => setRecording(false)}>{a.cancel}</Button><Button disabled={busy || !complete || !sessionName} onClick={() => void submit()}>{a.submit}</Button></DialogFooter></SafeDialogContent></Dialog>
     {detail && <Dialog open onOpenChange={o => { if (!o) setDetailId(null); }}><SafeDialogContent><DialogHeader className={safeDialog.header}><DialogTitle>{groupName(detail.classId)} · {detail.sessionName}</DialogTitle><DialogDescription><DateText iso={detail.date} /> · {attendanceSource(detail) === "membership" ? a.membershipStream : a.teacherStream}</DialogDescription></DialogHeader><DialogBody><ul className="space-y-2">{detail.records.filter(r => user?.role !== "student" || r.studentId === user.studentId).map(r => <li key={r.studentId} className="flex min-w-0 items-center justify-between gap-3 border-b py-3"><span className="min-w-0 break-words">{db.students.find(st => st.id === r.studentId)?.fullName}</span><StatusBadge status={r.status} label={a[r.status]} /></li>)}</ul></DialogBody><DialogFooter className={safeDialog.footer}><Button variant="outline" onClick={() => setDetailId(null)}>{t.actions.close}</Button>{canCorrect(detail) && <Button onClick={() => { setCorrection({ ...detail, records: detail.records.map(r => ({ ...r })) }); setReason(""); setDetailId(null); }}>{a.correct}</Button>}</DialogFooter></SafeDialogContent></Dialog>}
