@@ -23,7 +23,8 @@ import {
 import { t } from "@/i18n";
 import type { Accent } from "@/lib/accent";
 import { can, type Permission } from "@/lib/permissions";
-import type { Department, Role, RoleHolder } from "@/types/models";
+import type { Department, Role, RoleHolder, Teacher, User } from "@/types/models";
+import { hasTeachingResponsibility } from '@/lib/rules/teacher-registration';
 import { assignmentPermissions, departmentKey, isAssignmentActive } from "@/lib/rules/leadership-assignments";
 import { DEPARTMENT_ROLES } from "@/lib/rules/department-workspace";
 import { todayIso } from "@/lib/ethiopian-calendar";
@@ -130,6 +131,15 @@ export const TEACHER_NAV: NavItem[] = [
   { key: "classes", to: "/classes", label: t.nav.classes, short: t.nav.classes, icon: School, perm: "classes.view", accent: "teal", group: "academic" },
   { key: "attendance", to: "/attendance", label: t.nav.attendance, short: t.nav.attendanceShort, icon: ClipboardCheck, perm: "attendance.view", accent: "success", group: "academic" },
 ];
+
+/** Account-aware menus preserve student identity and restrict newly registered external teachers. */
+export function teachingNavFor(user: User | undefined, teachers: readonly Teacher[], tenantId: string | null, slug: string | null, base: NavItem[], inTeaching = false): NavItem[] {
+  const teacherItem: NavItem = { key: 't-workspace', to: '/education', label: t.phase2.education.teacherWorkspace, short: t.phase2.education.teachers, icon: NotebookPen, perm: 'education.view', accent: 'teal', group: 'academic' };
+  if (user?.teacherOnly && user.role === 'teacher') return [teacherItem];
+  if (user?.role !== 'student' || !hasTeachingResponsibility(user, teachers, tenantId, slug)) return base;
+  if (inTeaching) return [teacherItem, backToStudentNav()];
+  return [...base, teacherItem];
+}
 
 export const DEVELOPMENT_NAV: NavItem[] = [
   { key: "dashboard", to: "/dashboard", label: t.nav.dashboard, short: t.nav.dashboard, icon: LayoutDashboard, perm: "dashboard.view", accent: "brand", group: "main" },

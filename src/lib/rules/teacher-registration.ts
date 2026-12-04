@@ -1,0 +1,24 @@
+import type { Student, Teacher, User } from '@/types/models';
+import { inTenant, type LoginTenant } from './login';
+
+export type TeacherInput = Omit<Teacher, 'id' | 'tenant_id' | 'code'> & { id?: string };
+
+/** Student selection never provisions or changes an account. */
+export function studentTeacherIdentity(studentId: string, students: readonly Student[], users: readonly User[], teachers: readonly Teacher[], tenant: LoginTenant, teacherId?: string) {
+  const student = students.find(s => s.id === studentId && s.status === 'active' && inTenant(s, tenant));
+  if (!student) return { ok: false, error: 'invalid' } as const;
+  const user = users.find(u => u.studentId === student.id && u.role === 'student' && inTenant(u, tenant));
+  if (!user) return { ok: false, error: 'missingAccount' } as const;
+  if (teachers.some(row => row.id !== teacherId && row.tenant_id === tenant.id && (row.userId === user.id || row.studentId === student.id))) return { ok: false, error: 'duplicate' } as const;
+  return { ok: true, student, user } as const;
+}
+
+/** Canonical active teaching responsibility, scoped to the current school and account. */
+export function hasTeachingResponsibility(user: User | undefined, teachers: readonly Teacher[], tenantId: string | null | undefined, slug?: string | null): boolean {
+  if (!user?.active || !tenantId || (user.tenantId && user.tenantId !== tenantId) || (slug && user.schoolSlug && user.schoolSlug !== slug)) return false;
+  return teachers.some(row => row.userId === user.id && row.tenant_id === tenantId && row.status === 'active' && (user.role === 'teacher' || (user.role === 'student' && !!user.studentId && row.studentId === user.studentId)));
+}
+
+export function teacherWorkspaceAllows(user: Pick<User, 'role' | 'teacherOnly'>, pathname: string): boolean {
+  return !user.teacherOnly || (user.role === 'teacher' && pathname.split('/').filter(Boolean).at(-1) === 'education');
+}

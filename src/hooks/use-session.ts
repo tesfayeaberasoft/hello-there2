@@ -5,6 +5,7 @@ import { managerToUser } from "@/lib/rules/schools";
 import { can, type Permission } from "@/lib/permissions";
 import type { User } from "@/types/models";
 import { useDepartmentWorkspace } from '@/context/department-workspace';
+import { hasTeachingResponsibility } from '@/lib/rules/teacher-registration';
 
 export function useCurrentUser(): User | undefined {
   const workspace = useDepartmentWorkspace();
@@ -16,5 +17,10 @@ export function useCurrentUser(): User | undefined {
 
 export function useCan(perm: Permission): boolean {
   const user = useCurrentUser();
+  const teachers = useDb(s => s.teachers);
+  const tenantId = useDb(s => s.tenantId);
+  const slug = useAuth(s => s.tenantSlug);
+  if (user?.teacherOnly) return user.role === 'teacher' && perm === 'education.view';
+  if (perm === 'education.view' && user?.role === 'student') return hasTeachingResponsibility(user, teachers, tenantId, slug);
   return can(user?.role, perm);
 }

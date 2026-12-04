@@ -1,3 +1,4 @@
+import { studentTeacherIdentity } from "@/lib/rules/teacher-registration";
 import type { Phase3Record } from "@/types/phase3";
 import type { MembershipEnrollment, MembershipEvent, StudentDocument } from "@/features/membership/types/membership.types";
 import type { LeadershipAssignment, LeadershipPolicy, LeadershipPosition } from "@/features/leadership/types/leadership.types";
@@ -1569,26 +1570,34 @@ export const useDb = create<DbState>()(
           const tid = s.tenantId ?? DEFAULT_TENANT_ID;
           if (!canAssignTeachers(schoolActor(s, "education")?.role)) return fail(t.toast.noPermission);
           if (!input.fullName.trim()) return fail(t.validation.required);
+          const replay = input.clientUuid && !input.id ? s.teachers.find(x => x.clientUuid === input.clientUuid && x.tenant_id === tid) : undefined;
+          if (replay) return ok(replay);
           const existing = input.id ? s.teachers.find((x) => x.id === input.id) : undefined;
           if (input.id && (!existing || existing.tenant_id !== tid)) return fail(t.errors.notFound);
           if (!input.classIds.every((id) => s.classes.some((c) => c.id === id)) || !(input.levelKeys ?? []).every((key) => s.classes.some((c) => input.classIds.includes(c.id) && c.sublevels?.some((level) => `${c.id}:${level.id}` === key)))) return fail(t.validation.invalid);
-          if (input.userId && input.userId !== existing?.userId && !s.users.some((u) => u.id === input.userId && u.role === "teacher" && inTenant(u, s.tenantSlug ? { id: tid, slug: s.tenantSlug } : null) && !s.teachers.some((teacher) => teacher.id !== existing?.id && teacher.userId === u.id))) return fail(t.toast.noPermission);
+          if (existing && ((input.userId && input.userId !== existing.userId) || (input.studentId && input.studentId !== existing.studentId))) return fail(t.toast.noPermission);
+          const studentId = existing?.studentId ?? input.studentId;
+          const identity = studentId ? studentTeacherIdentity(studentId, s.students, s.users, s.teachers, { id: tid, slug: s.tenantSlug ?? DEFAULT_TENANT_SLUG }, existing?.id) : undefined;
+          if (identity && !identity.ok) return fail(t.phase2.education.registrationErrors[identity.error]);
+          const linkedId = identity?.ok ? identity.user.id : existing?.userId ?? input.userId;
+          const linked = linkedId ? s.users.find(u => u.id === linkedId && inTenant(u, { id: tid, slug: s.tenantSlug ?? DEFAULT_TENANT_SLUG })) : undefined;
+          if (linkedId && (!linked || (identity?.ok ? linked.role !== 'student' : linked.role !== 'teacher') || s.teachers.some(row => row.id !== existing?.id && row.userId === linkedId))) return fail(t.toast.noPermission);
           const taken = new Set(s.teachers.map((x) => x.code));
           let n = s.teachers.length + 1;
           while (taken.has(`መም-${String(n).padStart(3, "0")}`)) n++;
-          const teacher: Teacher = { ...(existing?.userId ? { userId: existing.userId } : {}), ...input, id: existing?.id ?? uuid(), tenant_id: tid, code: existing?.code ?? `መም-${String(n).padStart(3, "0")}` };
+          const teacher: Teacher = { ...input, ...(linkedId ? { userId: linkedId } : {}), ...(studentId ? { studentId } : {}), id: existing?.id ?? uuid(), tenant_id: tid, code: existing?.code ?? `መም-${String(n).padStart(3, "0")}` };
           // A newly registered teacher without a login gets a pending account in the chairperson's Users list.
           let pending: User | undefined;
           if (!existing && !teacher.userId) {
             pending = {
               id: uuid(), username: "", fullName: teacher.fullName.trim(), email: "", phone: teacher.phone, role: "teacher", active: false,
-              credentialsPending: true, failedLogins: 0, classIds: [...teacher.classIds], tenantId: tid, ...(s.tenantSlug ? { schoolSlug: s.tenantSlug } : {}), createdAt: todayIso(),
+              credentialsPending: true, teacherOnly: true, failedLogins: 0, classIds: [...teacher.classIds], tenantId: tid, ...(s.tenantSlug ? { schoolSlug: s.tenantSlug } : {}), createdAt: todayIso(),
             };
             teacher.userId = pending.id;
           }
           set((x) => ({
             teachers: existing ? x.teachers.map((m) => (m.id === teacher.id ? teacher : m)) : [...x.teachers, teacher],
-            users: pending ? [...x.users, pending] : x.users.map((u) => u.id === teacher.userId ? { ...u, fullName: teacher.fullName.trim(), phone: teacher.phone, classIds: [...teacher.classIds] } : u),
+            users: pending ? [...x.users, pending] : x.users.map((u) => u.id === teacher.userId && u.role !== "student" ? { ...u, fullName: teacher.fullName.trim(), phone: teacher.phone, classIds: [...teacher.classIds] } : u),
             classes: x.classes.map((c) => !teacher.userId ? c : { ...c, teacherIds: [...c.teacherIds.filter((id) => id !== teacher.userId), ...(teacher.classIds.includes(c.id) ? [teacher.userId] : [])] }),
           }));
           audit("ትምህርትና ሥልጠና", existing ? "ማሻሻል" : "መመዝገብ", "መምህር", teacher.id, teacher.fullName);

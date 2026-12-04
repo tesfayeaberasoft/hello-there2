@@ -1,5 +1,11 @@
 # SSMS Roadmap
 
+## Current request: student chart, readable reports and dual teacher registration
+- [ ] Remove the student attendance trend without changing other dashboards
+- [ ] Fix shared report filter sizing and verify 390/768/1440px views
+- [ ] Link existing students to teacher responsibilities without duplicate accounts; limit external teachers to their workspace
+- [ ] Run regressions and full tests, inspect automatic checks, verify signed-in flows and commit
+
 ## Current request: hide department menus in student view
 - [ ] Show only student navigation until an active leader explicitly opens the department dashboard
 - [ ] Restore department navigation in department mode and hide it again after returning to the student dashboard

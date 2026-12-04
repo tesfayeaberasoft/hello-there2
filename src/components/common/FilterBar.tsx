@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { Children, useState, type ReactNode } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { Panel } from "@/components/common/Panel";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,7 @@ export function FilterBar({ children, summary }: { children: ReactNode; summary?
   return (
     <>
       <Panel className="hidden w-full min-w-0 md:block">
-        <div className="grid min-w-0 gap-3 sm:grid-cols-2 [&>*]:min-w-0">{children}</div>
+        <div className={Children.count(children) > 1 ? "grid min-w-0 gap-3 sm:grid-cols-2 [&>*]:min-w-0" : "grid min-w-0 gap-3 [&>*]:min-w-0"}>{children}</div>
       </Panel>
       <div className="flex items-center gap-2 md:hidden">
         <Button type="button" variant="outline" className="tap gap-2 rounded-full bg-card px-4" onClick={() => setOpen(true)}>
