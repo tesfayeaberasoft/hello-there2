@@ -46,6 +46,7 @@ use the editor.
 - Account rules (staff-only user list, temp passwords, suspend/role-change protection) live in `src/lib/rules/accounts.ts` so the future backend can mirror them.
 - Domain defaults are dictionary-backed and class validation lives in pure rules; versioned on-device upgrades preserve recorded marks, financial amounts, stock quantities, and internal role IDs instead of reseeding.
 - Offline queue rows carry tenant_id/school_slug/user_id/sync_status and live under a per-(tenant,user) IndexedDB key (`src/lib/rules/tenant-isolation.ts`); sign-out and school switch call `resetTenantSession`, so one school's or user's data never leaks into another.
+- Queue replay and delayed mock requests revalidate their captured session before touching local records; network fallback retains the original client UUID so retry cannot duplicate a server-accepted write.
 - Each school's records persist under their own storage key (`src/lib/rules/tenant-data.ts`); `useDb.activateTenant` swaps datasets in the `/$schoolSlug` layout and the header reads branding from TenantContext, so no school sees another's data or name.
 - Tenant sign-in uses the pure `checkTenantLogin` in `src/lib/rules/login.ts` (users then students, id-or-slug tenant match, stored password with demo fallback for seeded accounts) so the backend can mirror one credential rule.
 - School branding uploads are compressed in Canvas, persisted in IndexedDB with school-id/kind-owned references in the tenant registry, and resolved through an identity-guarded hook; this keeps localStorage small and prevents stale cross-school images while also accepting future HTTPS storage URLs.
@@ -63,3 +64,9 @@ use the editor.
 - Dashboard dialog triggers accept the shared hero action classes, with wrapping labels and auto-height buttons, so personal actions remain inside the banner at narrow widths.
 
 - Entered teacher score rows open the shared score editor directly, without inline actions; this keeps one viewport-safe form and the existing scoped offline save pipeline.
+
+- Student workspaces derive capabilities from canonical leadership lifecycle records (legacy responsibility fallback only before canonical history exists); scoped operations independently revalidate the session and assignment, while the department provider never changes the saved student role. Expected end dates remain advisory; an explicit end/status change revokes access.
+
+- Student department navigation derives operational sections from the department head menus and uses `/department?d=&tab=`; finance and assets mirror tabs in the URL so sidebar deep links open the selected view without changing student identity.
+
+- Development leadership home reuses the role-aware DashboardPage under the existing workspace provider; projects use `tab=projects`, and shared tab/department matching keeps all navigation surfaces mutually exclusive.

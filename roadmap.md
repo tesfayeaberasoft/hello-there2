@@ -1,5 +1,64 @@
 # SSMS Roadmap
 
+## Current request: hide department menus in student view
+- [ ] Show only student navigation until an active leader explicitly opens the department dashboard
+- [ ] Restore department navigation in department mode and hide it again after returning to the student dashboard
+- [ ] Add regressions, run the full suite, verify signed-in 390px/1440px navigation and overflow, and commit
+
+## Current request: separate Development dashboard and projects selection
+- [ ] Give Development projects a distinct URL tab and exclusive navigation selection
+- [ ] Render the existing Development dashboard at department home, retaining scoped operational actions
+- [ ] Run regressions and full tests, inspect automatic checks, verify signed-in 390px/1440px navigation and commit
+
+## Current request: department-head announcement workspaces
+- [ ] Grant announcement publishing to active Communication, Arts, Mezmur and Development student leaders
+- [ ] Separate student-targeted messages from sent and leadership-scoped department messages
+- [ ] Add read/unread controls, preserve tenant isolation and ended-assignment revocation
+- [ ] Add regressions, run the full suite, verify 390px/1440px layouts and commit
+
+## Current request: rerun fixed tests and viewport verification
+- [x] Rerun focused legacy-student/selector regressions (54/54), fix remaining failure, then run full Vitest (327/327)
+- [x] Verify student, department, leadership and announcement pages/forms at 390px/1440px; complete offline recipient save/reload/student readback and mismatched-school rejection
+- [x] Inspect automatic compilation (build OK); record results and Laravel limitations; prepare intended changes for commit
+- [ ] Confirm independent TypeScript/production build results (platform checks only; manual commands prohibited)
+
+## Current request: leadership-aware announcements and department tasks
+- [ ] Wire tenant-scoped student recipient selection into the announcement composer
+- [ ] Include active leadership announcements/tasks and exclude ended assignments
+- [ ] Gate department announcement navigation/composer by active sending permission
+- [ ] Add regressions, run full checks, verify 390px/1440px layouts and dialogs, and commit
+
+## Current request: department-specific sidebar and operational access
+- [ ] Replace generic leadership links with all assigned-department operational sections
+- [ ] Preserve student identity and enforce active assignment plus tenant scope
+- [ ] Add navigation/access regressions and run the full suite
+- [ ] Verify department navigation/actions at 390/768/1440px, inspect automatic compilation and commit
+
+## Current request: final verification, responsive checks and clean commit
+- [x] Inspect Git status and diff for unintended changes (clean starting tree)
+- [x] Run the complete regression suite (306/306) and inspect automatic compilation (build OK)
+- [x] Verify signed-in dashboards, dialogs and Ethiopian date input at 390/768/1440px
+- [x] Record verification results and existing Laravel adapter readiness in VERIFICATION.md
+- [ ] Confirm separate TypeScript/production-build success (awaiting platform automatic results; manual commands prohibited)
+- [x] Commit the focused verification changes (349dad3)
+
+## Current request: finalization after 297 passing tests
+- [x] Establish clean Git and 297-test baseline; inspect automatic checks
+- [ ] Close scoped queue race/replay gaps and add regression tests
+- [ ] Finish shared Ethiopian date-picker localization and responsive sizing
+- [ ] Verify real signed-in flows at 390/768/1440px, run full tests, inspect automatic checks and commit
+
+## Current request: resume exact state and complete SSMS verification
+- [ ] Fix the reported department-workspace import error and inspect automatic compilation
+- [ ] Audit and finish student leadership operational access, five lifecycle cases, and stacked leader action dialogs
+- [ ] Audit Amharic/calendar, documents/exports, tenant isolation and offline regressions
+- [ ] Run all tests and signed-in 390/768/1440px flows; record verified outcomes and commit
+
+## Current request: student dashboard cleanup and operational department access
+- [ ] Remove student summary card without changing profile access
+- [ ] Open existing operational tools for active, tenant-scoped department assignments without changing student identity
+- [ ] Add access regressions, run full tests, inspect automatic checks, verify signed-in desktop/phone flows, and commit
+
 ## Current request: teacher row-click score editing
 - [x] Remove row actions and open the existing Amharic score editor directly from score rows/cards
 - [ ] Verify dialog corrections, cancellation, offline persistence, isolation, full tests and automatic checks; commit

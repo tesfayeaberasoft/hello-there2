@@ -7,7 +7,7 @@ export function useUrlTab<T extends string>(tabs: readonly T[], fallback: T): [T
   const navigate = useNavigate();
   const tab = typeof raw === "string" && (tabs as readonly string[]).includes(raw) ? (raw as T) : fallback;
   const setTab = (v: T) => {
-    void navigate({ to: ".", search: { tab: v } as never, replace: true });
+    void navigate({ to: ".", search: { ...search, tab: v } as never, replace: true });
   };
   return [tab, setTab];
 }

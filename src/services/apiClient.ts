@@ -50,6 +50,7 @@ export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Pr
     return { ok: false, status: 0, error: t.tenant.networkError };
   }
   const token = opts.token ?? useAuth.getState().token;
+  const session = useAuth.getState();
   const slug = opts.tenantSlug ?? useAuth.getState().tenantSlug;
   const headers: Record<string, string> = { Accept: "application/json" };
   if (!opts.formData) headers["Content-Type"] = "application/json";
@@ -64,6 +65,10 @@ export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Pr
       ...(opts.formData ? { body: opts.formData } : opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}),
     });
     const json = (await res.json().catch(() => ({}))) as { data?: T; message?: string };
+    const current = useAuth.getState();
+    if (!opts.raw && (current.userId !== session.userId || current.token !== session.token || current.tenantSlug !== session.tenantSlug)) {
+      return { ok: false, status: 403, error: FORBIDDEN };
+    }
     if (!res.ok) {
       if (res.status === 401 && !opts.raw) {
         AUTH_EVENTS.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));

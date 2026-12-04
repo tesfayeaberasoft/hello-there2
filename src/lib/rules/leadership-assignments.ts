@@ -1,4 +1,4 @@
-import type { Department, RoleHolder } from "@/types/models";
+import type { Announcement, Department, DepartmentMember, RoleHolder, Task } from "@/types/models";
 
 /**
  * Leadership is an extra responsibility held by an existing student: one account,
@@ -16,9 +16,9 @@ export const DEPARTMENT_PERMISSIONS: Record<DepartmentKey, string[]> = {
   secretary: ["secretary.documents.manage", "department.reports.view"],
   finance: ["finance.view", "finance.transactions.manage", "department.reports.view"],
   assets: ["assets.manage", "department.reports.view"],
-  mezmur: ["mezmur.manage", "department.reports.view"],
-  arts: ["arts.manage", "department.reports.view"],
-  development: ["development.manage", "department.reports.view"],
+  mezmur: ["mezmur.manage", "communication.announcements.manage", "department.reports.view"],
+  arts: ["arts.manage", "communication.announcements.manage", "department.reports.view"],
+  development: ["development.manage", "communication.announcements.manage", "department.reports.view"],
 };
 
 export interface LeadershipPolicy { allowMultiple: boolean }
@@ -73,4 +73,29 @@ export function assignmentPermissions(h: RoleHolder | undefined, departments: re
 /** Ends an assignment without deleting it, so the leadership history stays intact. */
 export function endAssignment(h: RoleHolder, status: Exclude<RoleHolder["status"], "active" | undefined>, endDate: string): RoleHolder {
   return { ...h, status, endDate };
+}
+
+export type DepartmentSection = "overview" | "members" | "tasks" | "schedule" | "reports" | "history";
+
+/** Dashboard sections an assignment opens; no permissions means no department pages at all. */
+export function departmentSections(permissions: readonly string[]): DepartmentSection[] {
+  if (!permissions.length) return [];
+  return ["overview", "members", "tasks", "schedule", ...(permissions.includes("department.reports.view") ? (["reports"] as const) : []), "history"];
+}
+
+export interface DepartmentRecords { members: DepartmentMember[]; leaders: RoleHolder[]; tasks: Task[]; updates: Announcement[] }
+
+/** Only the selected department's records in the active school, so two assignments never mix data. */
+export function departmentRecords(
+  departmentId: string, tenantId: string, today: string,
+  src: { members: readonly DepartmentMember[]; holders: readonly RoleHolder[]; tasks: readonly Task[]; announcements: readonly Announcement[] },
+): DepartmentRecords {
+  return {
+    members: src.members.filter((m) => m.departmentId === departmentId),
+    leaders: src.holders.filter((h) => h.tenant_id === tenantId && h.departmentId === departmentId && isAssignmentActive(h, today)),
+    tasks: src.tasks.filter((x) => x.departmentId === departmentId),
+    updates: src.announcements
+      .filter((a) => (!a.tenant_id || a.tenant_id === tenantId) && (a.departmentId === departmentId || (a.targetType === "department" && a.targetIds.includes(departmentId))))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+  };
 }

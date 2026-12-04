@@ -24,6 +24,7 @@ import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authentic
 import { Route as AuthenticatedClassesRouteImport } from './routes/_authenticated/classes'
 import { Route as AuthenticatedCommunicationRouteImport } from './routes/_authenticated/communication'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedDepartmentRouteImport } from './routes/_authenticated/department'
 import { Route as AuthenticatedDepartmentsRouteImport } from './routes/_authenticated/departments'
 import { Route as AuthenticatedDevelopmentRouteImport } from './routes/_authenticated/development'
 import { Route as AuthenticatedDivisionsRouteImport } from './routes/_authenticated/divisions'
@@ -50,6 +51,7 @@ import { Route as SchoolSlugAuthedAttendanceRouteImport } from './routes/$school
 import { Route as SchoolSlugAuthedClassesRouteImport } from './routes/$schoolSlug/_authed/classes'
 import { Route as SchoolSlugAuthedCommunicationRouteImport } from './routes/$schoolSlug/_authed/communication'
 import { Route as SchoolSlugAuthedDashboardRouteImport } from './routes/$schoolSlug/_authed/dashboard'
+import { Route as SchoolSlugAuthedDepartmentRouteImport } from './routes/$schoolSlug/_authed/department'
 import { Route as SchoolSlugAuthedDepartmentsRouteImport } from './routes/$schoolSlug/_authed/departments'
 import { Route as SchoolSlugAuthedDevelopmentRouteImport } from './routes/$schoolSlug/_authed/development'
 import { Route as SchoolSlugAuthedDivisionsRouteImport } from './routes/$schoolSlug/_authed/divisions'
@@ -145,6 +147,11 @@ const AuthenticatedCommunicationRoute =
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedDepartmentRoute = AuthenticatedDepartmentRouteImport.update({
+  id: '/department',
+  path: '/department',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedDepartmentsRoute =
@@ -285,6 +292,12 @@ const SchoolSlugAuthedDashboardRoute =
     path: '/dashboard',
     getParentRoute: () => SchoolSlugAuthedRoute,
   } as any)
+const SchoolSlugAuthedDepartmentRoute =
+  SchoolSlugAuthedDepartmentRouteImport.update({
+    id: '/department',
+    path: '/department',
+    getParentRoute: () => SchoolSlugAuthedRoute,
+  } as any)
 const SchoolSlugAuthedDepartmentsRoute =
   SchoolSlugAuthedDepartmentsRouteImport.update({
     id: '/departments',
@@ -418,6 +431,7 @@ export interface FileRoutesByFullPath {
   '/classes': typeof AuthenticatedClassesRoute
   '/communication': typeof AuthenticatedCommunicationRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/department': typeof AuthenticatedDepartmentRoute
   '/departments': typeof AuthenticatedDepartmentsRoute
   '/development': typeof AuthenticatedDevelopmentRoute
   '/divisions': typeof AuthenticatedDivisionsRoute
@@ -445,6 +459,7 @@ export interface FileRoutesByFullPath {
   '/$schoolSlug/classes': typeof SchoolSlugAuthedClassesRoute
   '/$schoolSlug/communication': typeof SchoolSlugAuthedCommunicationRoute
   '/$schoolSlug/dashboard': typeof SchoolSlugAuthedDashboardRoute
+  '/$schoolSlug/department': typeof SchoolSlugAuthedDepartmentRoute
   '/$schoolSlug/departments': typeof SchoolSlugAuthedDepartmentsRoute
   '/$schoolSlug/development': typeof SchoolSlugAuthedDevelopmentRoute
   '/$schoolSlug/divisions': typeof SchoolSlugAuthedDivisionsRoute
@@ -480,6 +495,7 @@ export interface FileRoutesByTo {
   '/classes': typeof AuthenticatedClassesRoute
   '/communication': typeof AuthenticatedCommunicationRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/department': typeof AuthenticatedDepartmentRoute
   '/departments': typeof AuthenticatedDepartmentsRoute
   '/development': typeof AuthenticatedDevelopmentRoute
   '/divisions': typeof AuthenticatedDivisionsRoute
@@ -505,6 +521,7 @@ export interface FileRoutesByTo {
   '/$schoolSlug/classes': typeof SchoolSlugAuthedClassesRoute
   '/$schoolSlug/communication': typeof SchoolSlugAuthedCommunicationRoute
   '/$schoolSlug/dashboard': typeof SchoolSlugAuthedDashboardRoute
+  '/$schoolSlug/department': typeof SchoolSlugAuthedDepartmentRoute
   '/$schoolSlug/departments': typeof SchoolSlugAuthedDepartmentsRoute
   '/$schoolSlug/development': typeof SchoolSlugAuthedDevelopmentRoute
   '/$schoolSlug/divisions': typeof SchoolSlugAuthedDivisionsRoute
@@ -543,6 +560,7 @@ export interface FileRoutesById {
   '/_authenticated/classes': typeof AuthenticatedClassesRoute
   '/_authenticated/communication': typeof AuthenticatedCommunicationRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/department': typeof AuthenticatedDepartmentRoute
   '/_authenticated/departments': typeof AuthenticatedDepartmentsRoute
   '/_authenticated/development': typeof AuthenticatedDevelopmentRoute
   '/_authenticated/divisions': typeof AuthenticatedDivisionsRoute
@@ -570,6 +588,7 @@ export interface FileRoutesById {
   '/$schoolSlug/_authed/classes': typeof SchoolSlugAuthedClassesRoute
   '/$schoolSlug/_authed/communication': typeof SchoolSlugAuthedCommunicationRoute
   '/$schoolSlug/_authed/dashboard': typeof SchoolSlugAuthedDashboardRoute
+  '/$schoolSlug/_authed/department': typeof SchoolSlugAuthedDepartmentRoute
   '/$schoolSlug/_authed/departments': typeof SchoolSlugAuthedDepartmentsRoute
   '/$schoolSlug/_authed/development': typeof SchoolSlugAuthedDevelopmentRoute
   '/$schoolSlug/_authed/divisions': typeof SchoolSlugAuthedDivisionsRoute
@@ -607,6 +626,7 @@ export interface FileRouteTypes {
     | '/classes'
     | '/communication'
     | '/dashboard'
+    | '/department'
     | '/departments'
     | '/development'
     | '/divisions'
@@ -634,6 +654,7 @@ export interface FileRouteTypes {
     | '/$schoolSlug/classes'
     | '/$schoolSlug/communication'
     | '/$schoolSlug/dashboard'
+    | '/$schoolSlug/department'
     | '/$schoolSlug/departments'
     | '/$schoolSlug/development'
     | '/$schoolSlug/divisions'
@@ -669,6 +690,7 @@ export interface FileRouteTypes {
     | '/classes'
     | '/communication'
     | '/dashboard'
+    | '/department'
     | '/departments'
     | '/development'
     | '/divisions'
@@ -694,6 +716,7 @@ export interface FileRouteTypes {
     | '/$schoolSlug/classes'
     | '/$schoolSlug/communication'
     | '/$schoolSlug/dashboard'
+    | '/$schoolSlug/department'
     | '/$schoolSlug/departments'
     | '/$schoolSlug/development'
     | '/$schoolSlug/divisions'
@@ -731,6 +754,7 @@ export interface FileRouteTypes {
     | '/_authenticated/classes'
     | '/_authenticated/communication'
     | '/_authenticated/dashboard'
+    | '/_authenticated/department'
     | '/_authenticated/departments'
     | '/_authenticated/development'
     | '/_authenticated/divisions'
@@ -758,6 +782,7 @@ export interface FileRouteTypes {
     | '/$schoolSlug/_authed/classes'
     | '/$schoolSlug/_authed/communication'
     | '/$schoolSlug/_authed/dashboard'
+    | '/$schoolSlug/_authed/department'
     | '/$schoolSlug/_authed/departments'
     | '/$schoolSlug/_authed/development'
     | '/$schoolSlug/_authed/divisions'
@@ -896,6 +921,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/department': {
+      id: '/_authenticated/department'
+      path: '/department'
+      fullPath: '/department'
+      preLoaderRoute: typeof AuthenticatedDepartmentRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/departments': {
@@ -1080,6 +1112,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SchoolSlugAuthedDashboardRouteImport
       parentRoute: typeof SchoolSlugAuthedRoute
     }
+    '/$schoolSlug/_authed/department': {
+      id: '/$schoolSlug/_authed/department'
+      path: '/department'
+      fullPath: '/$schoolSlug/department'
+      preLoaderRoute: typeof SchoolSlugAuthedDepartmentRouteImport
+      parentRoute: typeof SchoolSlugAuthedRoute
+    }
     '/$schoolSlug/_authed/departments': {
       id: '/$schoolSlug/_authed/departments'
       path: '/departments'
@@ -1239,6 +1278,7 @@ interface SchoolSlugAuthedRouteChildren {
   SchoolSlugAuthedClassesRoute: typeof SchoolSlugAuthedClassesRoute
   SchoolSlugAuthedCommunicationRoute: typeof SchoolSlugAuthedCommunicationRoute
   SchoolSlugAuthedDashboardRoute: typeof SchoolSlugAuthedDashboardRoute
+  SchoolSlugAuthedDepartmentRoute: typeof SchoolSlugAuthedDepartmentRoute
   SchoolSlugAuthedDepartmentsRoute: typeof SchoolSlugAuthedDepartmentsRoute
   SchoolSlugAuthedDevelopmentRoute: typeof SchoolSlugAuthedDevelopmentRoute
   SchoolSlugAuthedDivisionsRoute: typeof SchoolSlugAuthedDivisionsRoute
@@ -1267,6 +1307,7 @@ const SchoolSlugAuthedRouteChildren: SchoolSlugAuthedRouteChildren = {
   SchoolSlugAuthedClassesRoute: SchoolSlugAuthedClassesRoute,
   SchoolSlugAuthedCommunicationRoute: SchoolSlugAuthedCommunicationRoute,
   SchoolSlugAuthedDashboardRoute: SchoolSlugAuthedDashboardRoute,
+  SchoolSlugAuthedDepartmentRoute: SchoolSlugAuthedDepartmentRoute,
   SchoolSlugAuthedDepartmentsRoute: SchoolSlugAuthedDepartmentsRoute,
   SchoolSlugAuthedDevelopmentRoute: SchoolSlugAuthedDevelopmentRoute,
   SchoolSlugAuthedDivisionsRoute: SchoolSlugAuthedDivisionsRoute,
@@ -1314,6 +1355,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedClassesRoute: typeof AuthenticatedClassesRoute
   AuthenticatedCommunicationRoute: typeof AuthenticatedCommunicationRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedDepartmentRoute: typeof AuthenticatedDepartmentRoute
   AuthenticatedDepartmentsRoute: typeof AuthenticatedDepartmentsRoute
   AuthenticatedDevelopmentRoute: typeof AuthenticatedDevelopmentRoute
   AuthenticatedDivisionsRoute: typeof AuthenticatedDivisionsRoute
@@ -1342,6 +1384,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedClassesRoute: AuthenticatedClassesRoute,
   AuthenticatedCommunicationRoute: AuthenticatedCommunicationRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedDepartmentRoute: AuthenticatedDepartmentRoute,
   AuthenticatedDepartmentsRoute: AuthenticatedDepartmentsRoute,
   AuthenticatedDevelopmentRoute: AuthenticatedDevelopmentRoute,
   AuthenticatedDivisionsRoute: AuthenticatedDivisionsRoute,

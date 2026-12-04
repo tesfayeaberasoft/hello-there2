@@ -18,6 +18,8 @@ import { useAuth } from "@/stores/auth";
 import { useTenant } from "@/stores/tenant";
 import { DEFAULT_TENANT_SLUG } from "@/lib/rules/tenant-data";
 import { LEGACY_QUEUE_KEY, itemsForScope, queueKey, stampItem, withStatus, type SyncScope } from "@/lib/rules/tenant-isolation";
+import { sameSyncScope } from "@/lib/rules/tenant-isolation";
+import { t } from "@/i18n";
 import type { LeadershipAssignment, LeadershipPolicy, LeadershipPosition } from "@/features/leadership/types/leadership.types";
 import type { LeadershipAccountStatusInput, LeadershipPasswordResetInput, LeadershipProfileUpdateInput, MemberExitInput, MemberReactivationInput } from "@/services/api";
 import type { StudentDocument } from "@/features/membership/types/membership.types";
@@ -123,7 +125,7 @@ interface SyncState {
   load: () => Promise<void>;
   /** Drops in-memory items (unsynced data stays in its own scope's IndexedDB slot). */
   reset: () => void;
-  enqueue: (payload: SyncPayload, label: string) => Promise<SyncItem>;
+  enqueue: (payload: SyncPayload, label: string, clientUuid?: string) => Promise<SyncItem>;
   syncNow: () => Promise<{ synced: number; failed: number }>;
   retry: (clientUuid: string) => Promise<void>;
   discard: (clientUuid: string) => void;
@@ -136,6 +138,7 @@ function persistItems(key: string | null, items: SyncItem[]) {
 }
 
 export const useSyncQueue = create<SyncState>()((set, get) => {
+  let generation = 0;
   const update = (clientUuid: string, patch: Partial<SyncItem>) => {
     const items = get().items.map((i) => (i.clientUuid === clientUuid ? withStatus(i, patch) : i));
     set({ items });
@@ -143,8 +146,19 @@ export const useSyncQueue = create<SyncState>()((set, get) => {
   };
 
   const pushOne = async (item: SyncItem) => {
+    const scope = currentScope();
+    const run = generation;
+    const stillCurrent = () => run === generation && sameSyncScope(scope, currentScope()) && get().scopeKey === queueKey(scope);
+    if (!stillCurrent() || itemsForScope([item], scope).length !== 1) return false;
     update(item.clientUuid, { status: "syncing" });
-    const res = await send(item.payload as SyncPayload, item.clientUuid);
+    let res: ApiResult<unknown>;
+    try {
+      res = await send(item.payload as SyncPayload, item.clientUuid);
+    } catch {
+      res = { ok: false, status: 0, error: t.workspace.failed };
+    }
+    // The old scope retains an interrupted row for reload; never update the new school's store.
+    if (!stillCurrent()) return false;
     if (res.ok) {
       update(item.clientUuid, { status: "synced" });
       const payload = item.payload as SyncPayload;
@@ -173,6 +187,7 @@ export const useSyncQueue = create<SyncState>()((set, get) => {
       const scope = currentScope();
       const key = queueKey(scope);
       if (get().loaded && get().scopeKey === key) return;
+      generation++;
       set({ items: [], loaded: false, scopeKey: key });
       if (typeof indexedDB === "undefined") {
         set({ loaded: true });
@@ -193,16 +208,18 @@ export const useSyncQueue = create<SyncState>()((set, get) => {
       set({ items, loaded: true });
       persistItems(key, items);
     },
-    reset: () => set({ items: [], loaded: false, syncing: false, scopeKey: null }),
-    enqueue: async (payload, label) => {
+    reset: () => { generation++; set({ items: [], loaded: false, syncing: false, scopeKey: null }); },
+    enqueue: async (payload, label, clientUuid) => {
+      const requestedScope = currentScope();
       await get().load();
       const scope = currentScope();
+      if (!sameSyncScope(requestedScope, scope)) throw new Error(t.toast.noPermission);
       const key = queueKey(scope);
       // Never append into another tenant's/user's queue.
       if (get().scopeKey !== key) set({ items: [], scopeKey: key, loaded: false });
       const item = stampItem(
         {
-          clientUuid: uuid(),
+          clientUuid: clientUuid ?? uuid(),
           kind: payload.kind as SyncKind,
           label,
           payload,
@@ -219,15 +236,19 @@ export const useSyncQueue = create<SyncState>()((set, get) => {
     syncNow: async () => {
       if (get().syncing || !isOnlineNow()) return { synced: 0, failed: 0 };
       if (!get().loaded && get().items.length === 0) await get().load();
+      const scope = currentScope();
+      const run = generation;
+      if (get().scopeKey !== queueKey(scope)) return { synced: 0, failed: 0 };
       set({ syncing: true });
       let synced = 0;
       let failed = 0;
       const pending = get().items.filter((i) => i.status === "pending" || i.status === "error").reverse();
       for (const item of pending) {
+        if (run !== generation || !sameSyncScope(scope, currentScope())) break;
         if (await pushOne(item)) synced++;
         else failed++;
       }
-      set({ syncing: false });
+      if (run === generation) set({ syncing: false });
       return { synced, failed };
     },
     retry: async (clientUuid) => {
@@ -255,8 +276,17 @@ export type SubmitOutcome = { ok: true; queued: boolean } | { ok: false; error: 
 
 /** Sends an offline-capable write now, or queues it in IndexedDB when the device is offline. */
 export async function submitOrQueue(payload: SyncPayload, label: string): Promise<SubmitOutcome> {
+  const scope = currentScope();
+  const clientUuid = uuid();
   const queueLocally = async (): Promise<SubmitOutcome> => {
-    const item = await useSyncQueue.getState().enqueue(payload, label);
+    if (!sameSyncScope(scope, currentScope())) return { ok: false, error: t.toast.noPermission, conflict: false };
+    let item: SyncItem;
+    try {
+      item = await useSyncQueue.getState().enqueue(payload, label, clientUuid);
+    } catch {
+      return { ok: false, error: t.workspace.failed, conflict: false };
+    }
+    if (!sameSyncScope(scope, currentScope())) return { ok: false, error: t.toast.noPermission, conflict: false };
     // The mock adapter reads the on-device store, so pending attendance and organization
     // writes must also read back there. Replays use the same IDs/clientUuid.
     if (usingMockApi()) {
@@ -285,7 +315,13 @@ export async function submitOrQueue(payload: SyncPayload, label: string): Promis
   if (!isOnlineNow()) {
     return queueLocally();
   }
-  const res = await send(payload, uuid());
+  let res: ApiResult<unknown>;
+  try {
+    res = await send(payload, clientUuid);
+  } catch {
+    res = { ok: false, status: 0, error: t.workspace.failed };
+  }
+  if (!sameSyncScope(scope, currentScope())) return { ok: false, error: t.toast.noPermission, conflict: false };
   if (res.ok) {
     if (payload.kind === "announcement_save") {
       const saved = useDb.getState().saveAnnouncement(payload.data.announcement);

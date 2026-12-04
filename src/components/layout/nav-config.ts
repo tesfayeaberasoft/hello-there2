@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   ArrowRightLeft,
   BarChart3,
   Building2,
@@ -22,7 +23,10 @@ import {
 import { t } from "@/i18n";
 import type { Accent } from "@/lib/accent";
 import { can, type Permission } from "@/lib/permissions";
-import type { Role } from "@/types/models";
+import type { Department, Role, RoleHolder } from "@/types/models";
+import { assignmentPermissions, departmentKey, isAssignmentActive } from "@/lib/rules/leadership-assignments";
+import { DEPARTMENT_ROLES } from "@/lib/rules/department-workspace";
+import { todayIso } from "@/lib/ethiopian-calendar";
 import { presentationKey, type LegacyRole } from "@/lib/rules/roles";
 
 export type NavPath =
@@ -60,6 +64,8 @@ export interface NavItem {
   group: keyof typeof t.nav.groups;
   /** Optional department section, carried as `?tab=` on the department page. */
   tab?: string;
+  /** Department a leadership item manages, carried as `?d=`. */
+  dept?: string;
 }
 
 export const NAV: NavItem[] = [
@@ -184,4 +190,53 @@ export function homeNavPath(role: Role | undefined): NavPath {
   if (role === "membership_head") return "/membership";
   if (role === "education_head") return "/education";
   return "/dashboard";
+}
+
+/** "Department management" items for a student's selected active assignment; none without one. */
+export function leadershipNavFor(assignment: RoleHolder | undefined, departments: readonly Department[], today = todayIso()): NavItem[] {
+  const dept = assignment?.departmentId;
+  if (!assignment || !dept || !isAssignmentActive(assignment, today)) return [];
+  const department = departments.find(d => d.id === dept && d.tenant_id === assignment.tenant_id && d.active !== false);
+  const key = departmentKey(department);
+  if (!key) return [];
+  const role = DEPARTMENT_ROLES[key];
+  const own = navFor(role).filter(item => !(SHARED_NAV_KEYS as readonly string[]).includes(item.key) && item.key !== 'reports');
+  const tabs = key === 'finance' ? ['overview','ledger','transfers','contributions','reconciliation','review'] as const
+    : key === 'assets' ? ['inventory','categories','issues','maintenance','allocations','history'] as const : null;
+  const operational: NavItem[] = tabs ? tabs.map(tab => ({
+    key: `${key}-${tab}`, to: key === 'finance' ? '/finance' : '/assets', tab,
+    label: key === 'finance' ? t.finance[tab as keyof Pick<typeof t.finance, 'overview'|'ledger'|'transfers'|'contributions'|'reconciliation'|'review'>] : t.assets[tab as keyof Pick<typeof t.assets, 'inventory'|'categories'|'issues'|'maintenance'|'allocations'|'history'>],
+    short: key === 'finance' ? t.nav.finance : t.nav.assets, icon: key === 'finance' ? Wallet : Package,
+    perm: key === 'finance' ? 'finance.view' : 'assets.view', accent: 'brand', group: 'department',
+  })) : own;
+  const mapped = operational.map((item, index): NavItem => ({
+    ...item, key: `ld-${item.key}`, to: '/department', group: 'department', dept,
+    label: index === 0 ? t.studentLeadership.nav.overview : item.label,
+    short: index === 0 ? t.studentLeadership.nav.overview : item.label,
+    ...(item.to === '/attendance' ? { tab: 'membership-attendance' } : {}),
+    ...(key === 'development' && item.key === 'development' ? { tab: 'projects' } : {}),
+  }));
+  const announcementItem: NavItem[] = assignmentPermissions(assignment, departments).includes('communication.announcements.manage') ? [{
+    key: 'ld-announcements', to: '/announcements', dept, label: t.nav.announcements, short: t.nav.announcementsShort,
+    icon: Megaphone, perm: 'announcements.create_department', accent: 'orange', group: 'department',
+  }] : [];
+  return [...mapped, ...announcementItem, { key: 'ld-report', to: '/department', tab: 'department-report', dept,
+    label: t.nav.reports, short: t.nav.reports, icon: BarChart3, perm: 'reports.view', accent: 'teal', group: 'department' }];
+}
+
+function backToStudentNav(): NavItem {
+  return { key: 'ld-back', to: '/dashboard', label: t.studentLeadership.backToStudent,
+    short: t.nav.dashboard, icon: ArrowLeft, perm: 'dashboard.view', accent: 'brand', group: 'main' };
+}
+
+/** Student leaders see management links only after explicitly entering their department workspace. */
+export function workspaceNavFor(role: Role | undefined, inDepartment: boolean, assignment: RoleHolder | undefined, departments: readonly Department[], today = todayIso()): NavItem[] {
+  if (role !== 'student' || !inDepartment) return navFor(role);
+  return [...leadershipNavFor(assignment, departments, today), backToStudentNav()];
+}
+
+/** The phone shortcuts follow the same explicit student/department workspace switch. */
+export function workspacePrimaryNavFor(role: Role | undefined, inDepartment: boolean, assignment: RoleHolder | undefined, departments: readonly Department[], today = todayIso()): NavItem[] {
+  if (role !== 'student' || !inDepartment) return primaryNavFor(role);
+  return [...leadershipNavFor(assignment, departments, today).slice(0, 3), backToStudentNav()];
 }

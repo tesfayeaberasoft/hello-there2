@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronRight, type LucideIcon } from "lucide-react";
 import { useScopedPath } from "@/hooks/use-scoped-path";
 import { t } from "@/i18n";
 import type { Phase3Module } from "@/types/phase3";
+import { useDepartmentWorkspace } from '@/context/department-workspace';
 
 const c = t.phase2.common;
 
@@ -42,6 +43,7 @@ export function SectionLinks({
   items: { tab: string; label: string; hint?: string; icon: LucideIcon }[];
 }) {
   const scope = useScopedPath();
+  const workspace = useDepartmentWorkspace();
   return (
     <section aria-label={c.sections}>
       <h2 className="mb-2 text-sm font-semibold text-navy">{c.sections}</h2>
@@ -49,8 +51,8 @@ export function SectionLinks({
         {items.map((i) => (
           <Link
             key={i.tab}
-            to={scope(to) as never}
-            search={{ tab: i.tab } as never}
+            to={scope(workspace ? '/department' : to) as never}
+            search={{ ...(workspace ? { d: workspace.departmentId } : {}), tab: i.tab } as never}
             className="tap press grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border bg-card p-3 transition-colors hover:border-border-warm hover:bg-accent"
           >
             <i.icon className="h-5 w-5 shrink-0 text-primary" />
@@ -69,10 +71,11 @@ export function SectionLinks({
 /** Back link shown above a single-purpose department view. */
 export function BackToDashboard({ to }: { to: "/membership" | "/education" | `/${Phase3Module}` }) {
   const scope = useScopedPath();
+  const workspace = useDepartmentWorkspace();
   return (
     <Link
-      to={scope(to) as never}
-      search={{} as never}
+      to={scope(workspace ? '/department' : to) as never}
+      search={(workspace ? { d: workspace.departmentId } : {}) as never}
       className="tap inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-navy"
     >
       <ArrowLeft className="h-4 w-4" />

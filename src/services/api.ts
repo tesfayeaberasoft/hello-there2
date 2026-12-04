@@ -368,7 +368,12 @@ route("POST", "/finance/payments", (_, body) => {
 });
 
 async function mockRequest<T>(method: Method, path: string, body?: unknown): Promise<ApiResult<T>> {
+  const { userId, tenantSlug, token } = useAuth.getState();
   await delay(180 + Math.random() * 220);
+  const current = useAuth.getState();
+  if (current.userId !== userId || current.tenantSlug !== tenantSlug || current.token !== token) {
+    return errR(t.toast.noPermission, 403);
+  }
   for (const r of routes) {
     if (r.method !== method) continue;
     const m = r.pattern.exec(path);
@@ -415,12 +420,17 @@ export const api = {
     documents: (id: string) => request<StudentDocument[]>("GET", schoolPath(`/students/${encodeURIComponent(id)}/documents`)),
     uploadDocument: async (document: StudentDocument, key: string) => {
       const tenantId = useDb.getState().tenantId;
+      const session = useAuth.getState();
       if (!tenantId || tenantId !== document.tenant_id) return errR(t.toast.noPermission, 403);
       let file: Blob;
       try {
         file = await readStudentDocumentForUpload(tenantId, document);
       } catch (error) {
         return errR(error instanceof Error ? error.message : t.membershipLeadership.documentErrors.fileMissing);
+      }
+      const current = useAuth.getState();
+      if (useDb.getState().tenantId !== tenantId || current.userId !== session.userId || current.token !== session.token || current.tenantSlug !== session.tenantSlug) {
+        return errR(t.toast.noPermission, 403);
       }
       const form = new FormData();
       form.append("metadata", JSON.stringify(document));

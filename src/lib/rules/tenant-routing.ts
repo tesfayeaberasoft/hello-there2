@@ -1,7 +1,7 @@
 import { RESERVED_SLUGS } from "./schools";
 import { DEFAULT_TENANT_SLUG } from "./tenant-data";
 
-const NON_TENANT_SEGMENTS = new Set([...RESERVED_SLUGS, "announcements", "development"]);
+const NON_TENANT_SEGMENTS = new Set([...RESERVED_SLUGS, "announcements", "development", "department"]);
 
 export type SchoolHome = "/$schoolSlug/mezmur" | "/$schoolSlug/arts" | "/$schoolSlug/communication" | "/$schoolSlug/secretary" | "/$schoolSlug/dashboard" | "/$schoolSlug/membership" | "/$schoolSlug/education";
 /** Department heads land on their own department page after sign-in; everyone else on the dashboard. */
@@ -69,6 +69,7 @@ const LEGACY_STATIC_SUBPATHS = {
   "/attendance": "/$schoolSlug/attendance",
   "/classes": "/$schoolSlug/classes",
   "/dashboard": "/$schoolSlug/dashboard",
+  "/department": "/$schoolSlug/department",
   "/departments": "/$schoolSlug/departments",
   "/development": "/$schoolSlug/development",
   "/education": "/$schoolSlug/education",

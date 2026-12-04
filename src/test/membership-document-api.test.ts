@@ -60,6 +60,21 @@ beforeEach(() => {
 });
 
 describe("membership document API adapter", () => {
+  it("does not upload a file into a new school when the session changes during IndexedDB loading", async () => {
+    let finish: ((file: Blob) => void) | undefined;
+    vi.mocked(readStudentDocumentForUpload).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    const document: StudentDocument = {
+      id: 'race-document', tenant_id: tenantId, studentId, title: 'ማረጋገጫ', documentType: 'ማረጋገጫ', notes: '',
+      fileName: 'document.pdf', mimeType: 'application/pdf', fileSize: 3,
+      storageKey: `ssms-student-document:${tenantId}:race-document`, uploadedAt: '2026-01-01', uploadedBy: actor.id, status: 'active', syncStatus: 'pending',
+    };
+    const upload = api.membership.uploadDocument(document, 'original-document-key');
+    useAuth.getState().setSession('other-user', 'other-token', 'another-school');
+    if (!finish) throw new Error('File load did not start');
+    finish(new Blob(['pdf'], { type: 'application/pdf' }));
+    expect(await upload).toMatchObject({ ok: false, status: 403 });
+    expect(useDb.getState().studentDocuments).toEqual([]);
+  });
   it("uploads multipart file metadata and lists only the active tenant's documents", async () => {
     const id = "document-api-1";
     const file = new Blob(["pdf"], { type: "application/pdf" });

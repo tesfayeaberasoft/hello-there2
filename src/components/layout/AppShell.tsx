@@ -8,7 +8,9 @@ import { NotificationBell } from "./NotificationBell";
 import { SyncDrawer } from "./SyncDrawer";
 import { UserMenu, useAskLogout } from "./UserMenu";
 import { UserAvatar } from "@/components/common/UserAvatar";
-import { NAV, homeNavPath, navFor, primaryNavFor, type NavItem } from "./nav-config";
+import { NAV, homeNavPath, workspaceNavFor, workspacePrimaryNavFor, type NavItem } from "./nav-config";
+import { useMyLeadership } from "@/components/leadership/use-my-leadership";
+import { useDb } from "@/stores/db";
 import { useCurrentUser } from "@/hooks/use-session";
 import { useOnline } from "@/hooks/use-online";
 import { unsyncedCount, useSyncQueue } from "@/lib/sync-queue";
@@ -20,6 +22,7 @@ import { t } from "@/i18n";
 import { useTenantContext } from "@/context/tenant";
 import { tenantBranding } from "@/lib/rules/tenant-data";
 import { SCHOOL_NAME } from "@/data/mock";
+import { departmentNavActive } from '@/lib/rules/department-navigation';
 
 function useBranding() {
   return tenantBranding(useTenantContext()?.school, SCHOOL_NAME);
@@ -30,18 +33,18 @@ function useActive() {
   const search: Record<string, unknown> = useRouterState({ select: (s) => s.location.search });
   const tab = search["tab"];
   const scope = useScopedPath();
-  return (to: string, itemTab?: string) => {
+  return (to: string, itemTab?: string, itemDepartment?: string) => {
     const p = scope(to);
     const onPath = pathname === p || pathname.startsWith(`${p}/`);
     if (!onPath) return false;
-    if (!["/membership","/education","/mezmur","/arts","/communication","/secretary"].includes(to)) return true;
+    if (!["/membership","/education","/mezmur","/arts","/communication","/secretary","/department"].includes(to)) return true;
     // Department sections share one page; tell them apart by ?tab= (no tab = department home).
-    return (itemTab ?? "") === (typeof tab === "string" ? tab : "");
+    return departmentNavActive(itemTab, tab, itemDepartment, search['d']);
   };
 }
 
 /** `?tab=` for department-section links; other links keep a clean URL. */
-const linkSearch = (item: NavItem) => (item.tab ? { tab: item.tab } : {}) as never;
+const linkSearch = (item: NavItem) => ({ ...(item.dept ? { d: item.dept } : {}), ...(item.tab ? { tab: item.tab } : {}) }) as never;
 
 /** Sidebar links. "auto" = icon rail on tablet, full labels on desktop (unless collapsed). */
 function SidebarLinks({ items, collapsed }: { items: NavItem[]; collapsed: boolean }) {
@@ -63,7 +66,7 @@ function SidebarLinks({ items, collapsed }: { items: NavItem[]; collapsed: boole
             )}
             <ul className="space-y-1">
               {list.map((item) => {
-                const active = isActive(item.to, item.tab);
+                const active = isActive(item.to, item.tab, item.dept);
                 const Icon = item.icon;
                 return (
                   <li key={item.key}>
@@ -144,7 +147,7 @@ function MoreSheet({ open, onOpenChange, items }: { open: boolean; onOpenChange:
                   <ul className="grid grid-cols-3 gap-2 min-[400px]:grid-cols-4">
                     {list.map((item) => {
                       const Icon = item.icon;
-                      const active = isActive(item.to, item.tab);
+                      const active = isActive(item.to, item.tab, item.dept);
                       return (
                         <li key={item.key}>
                           <Link
@@ -189,8 +192,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [syncOpen, setSyncOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const isActive = useActive();
-  const items = navFor(user?.role);
-  const primary = primaryNavFor(user?.role);
+  const { active: assignments } = useMyLeadership();
+  const departments = useDb((s) => s.departments);
+  const shellSearch: Record<string, unknown> = useRouterState({ select: (s) => s.location.search });
+  const chosenDept = typeof shellSearch["d"] === "string" ? shellSearch["d"] : undefined;
+  const pathname = useRouterState({ select: s => s.location.pathname });
+  const selectedAssignment = chosenDept ? assignments.find(h => h.departmentId === chosenDept) : assignments[0];
+  const inDepartment = pathname === scope('/department') || (pathname === scope('/announcements') && !!chosenDept);
+  // Holding a leadership assignment alone never adds management links to the student menu.
+  const items = workspaceNavFor(user?.role, inDepartment, selectedAssignment, departments);
+  const primary = workspacePrimaryNavFor(user?.role, inDepartment, selectedAssignment, departments);
   const signOut = useAskLogout();
   const wide = !collapsed;
 
@@ -315,7 +326,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <nav className="fixed inset-x-0 bottom-0 z-40 bg-card/95 pb-safe shadow-bar backdrop-blur md:hidden" aria-label={t.nav.menu}>
         <ul className="grid grid-cols-5">
           {primary.map((item) => {
-            const active = isActive(item.to, item.tab);
+            const active = isActive(item.to, item.tab, item.dept);
             const Icon = item.icon;
             return (
               <li key={item.key} className="min-w-0">

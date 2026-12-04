@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DateField } from "@/components/common/DateField";
 import { DateText } from "@/components/common/DateText";
@@ -11,6 +11,12 @@ afterEach(() => {
 });
 
 describe("Ethiopian date controls", () => {
+  it("clears an optional expected end date instead of silently submitting today's date", () => {
+    const onChange = vi.fn();
+    render(<DateField value="2026-09-11" onChange={onChange} optional />);
+    fireEvent.click(screen.getByRole('button', { name: 'አጽዳ' }));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('');
+  });
   it("always displays Ethiopian dates even if a stale Gregorian preference is stored", () => {
     act(() => useUi.getState().setCalendar("gc"));
     const { container } = render(<><DateText iso="2026-09-11" /><DateField value="2026-09-11" onChange={() => undefined} /></>);

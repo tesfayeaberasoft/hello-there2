@@ -40,6 +40,8 @@ import { activatePhase2Samples } from "@/lib/rules/phase2-seed";
 import { completeReportSamples, restoreReportSamples } from "@/lib/rules/report-seed";
 import { canAssignTeachers, findScheduleConflict, teacherCanEnterScore, validScore, type ScheduleDraft } from "@/lib/rules/education";
 import { inTenant } from "@/lib/rules/login";
+import { departmentWorkspaceActor, leadershipScopeFor, permittedWorkspaceAssignments, workspaceAssignments } from "@/lib/rules/department-workspace";
+import { assignmentPermissions, departmentKey, type DepartmentKey } from "@/lib/rules/leadership-assignments";
 import { teacherCovers } from "@/lib/rules/classes";
 import { nextStudentCode } from "@/lib/rules/membership";
 import type { StudentStatus, TeacherSessionStatus } from "@/types/models";
@@ -739,12 +741,28 @@ export function migrateDbData(persisted: unknown, version: number, tenantSlug: s
 }
 
 /** Reject stale sessions before applying any teacher or credential mutation. */
-function schoolActor(state: DbState): User | undefined {
+function schoolActor(state: DbState, operation?: DepartmentKey): User | undefined {
   const session = useAuth.getState();
   if (session.tenantSlug !== state.tenantSlug) return undefined;
   const actor = state.users.find((user) => user.id === session.userId && user.active);
   const tenant = { id: state.tenantId ?? DEFAULT_TENANT_ID, slug: state.tenantSlug ?? DEFAULT_TENANT_SLUG };
-  return actor && inTenant(actor, tenant) ? actor : undefined;
+  if (!actor || !inTenant(actor, tenant)) return undefined;
+  if (actor.role !== 'student' || !operation) return actor;
+  const department = state.departments.find(d => d.tenant_id === tenant.id && departmentKey(d) === operation && d.active !== false);
+  const student = state.students.find(s => s.id === actor.studentId && s.tenantId === tenant.id && s.status === 'active');
+  if (!department || !student) return undefined;
+  return departmentWorkspaceActor(actor, workspaceAssignments(state.leadershipAssignments, state.leadershipPositions, state.roleHolders), state.departments, tenant, todayIso(), department.id, state.leadershipPolicies);
+}
+
+function leadershipAccess(state: DbState, actor: User | undefined) {
+  const tenantId = state.tenantId ?? DEFAULT_TENANT_ID;
+  const holders = workspaceAssignments(state.leadershipAssignments, state.leadershipPositions, state.roleHolders);
+  const active = permittedWorkspaceAssignments(holders, actor?.role === 'student' ? actor.studentId : undefined, tenantId, todayIso(), state.leadershipPolicies);
+  return {
+    holders,
+    active,
+    scope: leadershipScopeFor(actor, holders, state.departments, tenantId, todayIso(), state.leadershipPolicies),
+  };
 }
 
 function leadershipAccountTarget(state: DbState, studentId: string) {
@@ -787,7 +805,14 @@ export const useDb = create<DbState>()(
         const tenantId = state.tenantId ?? DEFAULT_TENANT_ID;
         const schoolSlug = state.tenantSlug ?? DEFAULT_TENANT_SLUG;
         const canPublishAll = can(actor?.role, "announcements.create_all");
-        if (!actor || (!canPublishAll && !can(actor.role, "announcements.create_department"))) return t.toast.noPermission;
+        const access = leadershipAccess(state, actor);
+        const announcementAssignments = access.active.filter((holder) => assignmentPermissions(holder, state.departments).includes('communication.announcements.manage'));
+        const canPublishDepartment = can(actor?.role, "announcements.create_department") || announcementAssignments.length > 0;
+        const publishDepartmentIds = new Set([
+          ...(can(actor?.role, "announcements.create_department") && actor?.departmentId ? [actor.departmentId] : []),
+          ...announcementAssignments.map((holder) => holder.departmentId).filter((id): id is string => !!id),
+        ]);
+        if (!actor || (!canPublishAll && !canPublishDepartment)) return t.toast.noPermission;
         if (announcement.tenant_id !== tenantId || announcement.schoolSlug !== schoolSlug || !announcement.id || !announcement.title.trim() || !announcement.body.trim() || !Array.isArray(announcement.targetIds)) return t.workspace.invalid;
         if (announcement.targetIds.some((id) => !id) || new Set(announcement.targetIds).size !== announcement.targetIds.length) return t.workspace.invalid;
         if (!canPublishAll && announcement.targetType === "all") return t.toast.noPermission;
@@ -800,7 +825,7 @@ export const useDb = create<DbState>()(
         if (announcement.targetType === "class" && (!announcement.targetIds.length || announcement.targetIds.some((id) => !state.classes.some((row) => row.id === id)))) return t.workspace.invalid;
         if (announcement.targetType === "department" && (!announcement.targetIds.length || announcement.targetIds.some((id) => !scopedDepartments.some((row) => row.id === id)))) return t.workspace.invalid;
         if (announcement.targetType === "user" && (!announcement.targetIds.length || announcement.targetIds.some((id) => !scopedUsers.some((candidate) => candidate.id === id) && !scopedStudents.some((student) => student.id === id)))) return t.workspace.invalid;
-        if (!canPublishAll && (announcement.targetType === "department" && (announcement.targetIds.length !== 1 || announcement.targetIds[0] !== actor.departmentId))) return t.toast.noPermission;
+        if (!canPublishAll && announcement.targetType === "department" && (!announcement.targetIds.length || announcement.targetIds.some((id) => !publishDepartmentIds.has(id)))) return t.toast.noPermission;
         return null;
       };
       const saveAnnouncementRecord = (announcement: Announcement): Result<Announcement> => {
@@ -888,7 +913,7 @@ export const useDb = create<DbState>()(
         logAudit: audit,
         savePhase3: (record) => {
           const state=get();
-          const actor=schoolActor(state);
+          const actor=schoolActor(state, moduleForRecord(record.kind));
           const tenantId=state.tenantId ?? DEFAULT_TENANT_ID;
           const error=phase3Error(record,state.phase3Records,tenantId,actor,state.students,state.users,state.roleHolders);
           if(error) return fail(error);
@@ -908,7 +933,8 @@ export const useDb = create<DbState>()(
           const state=get(); const uid=useAuth.getState().userId;
           const actor=schoolActor(state);
           const record=state.phase3Records.find(r=>r.id===id);
-          if(!uid||!actor||!record||!['message','practice'].includes(record.kind)||record.tenant_id!==(state.tenantId??DEFAULT_TENANT_ID)||(record.kind==='message'&&!messagePublished(record,new Date().toISOString()))||(record.authorId!==uid&&!audienceIncludes(record,actor,state.students,state.roleHolders))) return fail(t.toast.noPermission);
+          const access=leadershipAccess(state,actor);
+          if(!uid||!actor||!record||!['message','practice'].includes(record.kind)||record.tenant_id!==(state.tenantId??DEFAULT_TENANT_ID)||(record.kind==='message'&&!messagePublished(record,new Date().toISOString()))||(record.authorId!==uid&&!audienceIncludes(record,actor,state.students,access.holders,access.scope))) return fail(t.toast.noPermission);
           set({phase3Records:state.phase3Records.map(r=>r.id===id?{...r,readBy:[...new Set([...r.readBy,uid])]}:r)});
           return ok(undefined);
         },
@@ -1305,7 +1331,7 @@ export const useDb = create<DbState>()(
         },
         archiveStudentMember: (input) => {
           const state = get();
-          const actor = schoolActor(state);
+          const actor = schoolActor(state, "membership");
           if (!actor || !can(actor.role, "membership.manage")) return fail(t.toast.noPermission);
           const replay = input.eventId && state.membershipEvents.find((event) => event.id === input.eventId && event.tenant_id === state.tenantId);
           if (replay) {
@@ -1335,7 +1361,7 @@ export const useDb = create<DbState>()(
         },
         saveStudentDocument: (input) => {
           const state = get();
-          const actor = schoolActor(state);
+          const actor = schoolActor(state, "membership");
           const tenantId = state.tenantId ?? DEFAULT_TENANT_ID;
           if (!actor || !can(actor.role, "membership.manage")) return fail(t.toast.noPermission);
           const student = state.students.find((row) => row.id === input.studentId && row.tenantId === tenantId);
@@ -1364,7 +1390,7 @@ export const useDb = create<DbState>()(
         },
         archiveStudentDocument: (id) => {
           const state = get();
-          const actor = schoolActor(state);
+          const actor = schoolActor(state, "membership");
           const tenantId = state.tenantId ?? DEFAULT_TENANT_ID;
           if (!actor || !can(actor.role, "membership.manage")) return fail(t.toast.noPermission);
           const document = state.studentDocuments.find((row) => row.id === id && row.tenant_id === tenantId);
@@ -1390,7 +1416,7 @@ export const useDb = create<DbState>()(
         },
         reactivateStudentMember: (input) => {
           const state = get();
-          const actor = schoolActor(state);
+          const actor = schoolActor(state, "membership");
           if (!actor || !can(actor.role, "membership.manage")) return fail(t.toast.noPermission);
           const replay = input.eventId && state.membershipEvents.find((event) => event.id === input.eventId && event.tenant_id === state.tenantId);
           if (replay) {
@@ -1472,6 +1498,7 @@ export const useDb = create<DbState>()(
           const state = get();
           const actor = schoolActor(state);
           if (!actor || !can(actor.role, "leadership.manage")) return fail(t.toast.noPermission);
+          if (!state.departments.some(d => d.id === input.departmentId && d.tenant_id === state.tenantId && d.active !== false)) return fail(t.validation.invalid);
           const existing = state.leadershipAssignments.find((row) => row.id === input.id && row.tenant_id === state.tenantId);
           if (existing) {
             return existing.studentId === input.studentId && existing.positionId === input.positionId
@@ -1497,6 +1524,7 @@ export const useDb = create<DbState>()(
           const state = get();
           const actor = schoolActor(state);
           if (!actor || !can(actor.role, "leadership.manage")) return fail(t.toast.noPermission);
+          if (!state.departments.some(d => d.id === input.departmentId && d.tenant_id === state.tenantId && d.active !== false)) return fail(t.validation.invalid);
           const existing = state.leadershipAssignments.find((row) => row.id === input.id && row.tenant_id === state.tenantId);
           if (existing) {
             const prior = state.leadershipAssignments.find((row) => row.id === assignmentId && row.tenant_id === state.tenantId);
@@ -1539,7 +1567,7 @@ export const useDb = create<DbState>()(
         saveTeacher: (input) => {
           const s = get();
           const tid = s.tenantId ?? DEFAULT_TENANT_ID;
-          if (!canAssignTeachers(schoolActor(s)?.role)) return fail(t.toast.noPermission);
+          if (!canAssignTeachers(schoolActor(s, "education")?.role)) return fail(t.toast.noPermission);
           if (!input.fullName.trim()) return fail(t.validation.required);
           const existing = input.id ? s.teachers.find((x) => x.id === input.id) : undefined;
           if (input.id && (!existing || existing.tenant_id !== tid)) return fail(t.errors.notFound);
@@ -1569,7 +1597,7 @@ export const useDb = create<DbState>()(
         saveSchedule: (input) => {
           const s = get();
           const tid = s.tenantId ?? DEFAULT_TENANT_ID;
-          if (!canAssignTeachers(schoolActor(s)?.role)) return fail(t.toast.noPermission);
+          if (!canAssignTeachers(schoolActor(s, "education")?.role)) return fail(t.toast.noPermission);
           const teacher = s.teachers.find((row) => row.id === input.teacherId && row.tenant_id === tid && row.status === "active");
           const cls = s.classes.find((row) => row.id === input.classId && row.academicYearId === input.academicYearId);
           if (!teacher || !cls || !input.subject.trim() || !teacherCovers(teacher.classIds, teacher.levelKeys, input.classId, input.level_id) || (input.level_id && !cls.sublevels?.some((level) => level.id === input.level_id))) return fail(t.validation.invalid);
@@ -1583,13 +1611,14 @@ export const useDb = create<DbState>()(
           return ok(row);
         },
         removeSchedule: (id) => {
-          if (!canAssignTeachers(schoolActor(get())?.role)) return fail(t.toast.noPermission);
+          if (!canAssignTeachers(schoolActor(get(), "education")?.role)) return fail(t.toast.noPermission);
           if (!get().lessonSchedules.some((row) => row.id === id && row.tenant_id === (get().tenantId ?? DEFAULT_TENANT_ID))) return fail(t.errors.notFound);
           set((x) => ({ lessonSchedules: x.lessonSchedules.filter((m) => m.id !== id) }));
           return ok(undefined);
         },
         recordTeacherAttendance: (input) => {
           const s = get();
+          if (!can(schoolActor(s, "education")?.role, "education.manage")) return fail(t.toast.noPermission);
           if (!s.teachers.some((x) => x.id === input.teacherId) || !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return fail(t.validation.required);
           const tid = s.tenantId ?? DEFAULT_TENANT_ID;
           const same = (r: TeacherAttendance) => r.teacherId === input.teacherId && r.date === input.date && (r.scheduleId ?? "") === (input.scheduleId ?? "");
@@ -1600,7 +1629,7 @@ export const useDb = create<DbState>()(
         },
         publishScores: (input) => {
           const s = get();
-          const actor = schoolActor(s);
+          const actor = schoolActor(s, "education");
           if (!actor || actor.role !== 'education_head' || input.publishedBy !== actor.id || input.tenant_id !== s.tenantId || input.schoolSlug !== s.tenantSlug) return fail(t.toast.noPermission);
           const existing = s.scorePublications.find(p => p.id === input.id);
           if (existing) return ok(existing);
@@ -1694,7 +1723,7 @@ export const useDb = create<DbState>()(
 
         submitAttendance: (input) => {
           const s = get();
-          const actor = s.users.find(u => u.id === useAuth.getState().userId);
+          const actor = schoolActor(s, input.source === 'membership' ? 'membership' : undefined);
           const source = input.source ?? (actor?.role === "membership_head" ? "membership" : "teacher");
           if (!actor || !can(actor.role, "attendance.record") || (source === "membership") !== (actor.role === "membership_head")) return fail(t.toast.noPermission);
           const cls = s.classes.find((c) => c.id === input.classId);
@@ -1730,8 +1759,8 @@ export const useDb = create<DbState>()(
         },
         correctAttendance: (sessionId, records, reason) => {
           const state = get();
-          const actor = state.users.find(u => u.id === useAuth.getState().userId);
           const session = state.attendanceSessions.find(x => x.id === sessionId);
+          const actor = schoolActor(state, session && attendanceSource(session) === 'membership' ? 'membership' : undefined);
           if (!actor || !session || !reason.trim() || !can(actor.role, "attendance.record") || (attendanceSource(session) === "membership") !== (actor.role === "membership_head")) return fail(t.toast.noPermission);
           const cls = state.classes.find(c => c.id === session.classId);
           if (attendanceSource(session) === "teacher" && !cls?.teacherIds.includes(actor.id) && !actor.classIds?.includes(session.classId)) return fail(t.toast.noPermission);
@@ -2075,7 +2104,7 @@ export const useDb = create<DbState>()(
           const tenantId = state.tenantId ?? DEFAULT_TENANT_ID;
           const schoolSlug = state.tenantSlug ?? DEFAULT_TENANT_SLUG;
           const announcement = state.announcements.find((row) => row.id === id);
-          if (!actor || !announcement || !announcementVisibleToUser(announcement, actor, state.students, state.classes, tenantId, schoolSlug)) return fail(t.toast.noPermission);
+          if (!actor || !announcement || !announcementVisibleToUser(announcement, actor, state.students, state.classes, tenantId, schoolSlug, leadershipAccess(state, actor).scope)) return fail(t.toast.noPermission);
           set({ announcements: state.announcements.map((row) => row.id === id ? { ...row, readBy: [...new Set([...row.readBy, actor.id])] } : row) });
           return ok(undefined);
         },
