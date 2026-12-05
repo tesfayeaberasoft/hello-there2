@@ -1,5 +1,10 @@
 # SSMS Roadmap
 
+## Current request: spacious leadership row dialogs
+- [ ] Widen the leader detail and follow-up action dialogs and refine spacing without changing workflows
+- [ ] Update leadership dialog regressions and run the full Vitest suite
+- [ ] Verify signed-in leader detail/edit dialogs at 390/768/1440px with no overflow, inspect automatic checks, and commit
+
 ## Current request: no category groupings on the desktop sidebar
 - [x] Render the desktop sidebar as one flat menu without category headers or divisions
 - [x] Leave the phone and tablet categorized layouts untouched

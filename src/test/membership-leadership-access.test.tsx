@@ -416,7 +416,7 @@ describe("leadership access separation", () => {
     const activeRow = screen.getAllByRole("row").find((row) => row.textContent?.includes(activeStudentName ?? ""));
     if (!activeRow) throw new Error("Missing active leader row");
     fireEvent.click(activeRow);
-    expect(screen.getByTestId("leader-detail-dialog")).toHaveClass("max-h-[90vh]", "w-full", "max-w-lg", "sm:max-w-lg", "overflow-hidden");
+    expect(screen.getByTestId("leader-detail-dialog")).toHaveClass("max-h-[90vh]", "w-[calc(100%-2rem)]", "max-w-lg", "sm:max-w-3xl", "overflow-hidden");
 
     const actions = [
       t.admin.deactivate,
@@ -429,7 +429,7 @@ describe("leadership access separation", () => {
       const parent = within(screen.getByTestId("leader-detail-dialog"));
       fireEvent.click(parent.getByRole("button", { name: label }));
       const child = within(screen.getByTestId("leader-action-dialog"));
-      expect(screen.getByTestId("leader-action-dialog")).toHaveClass("max-h-[90vh]", "w-full", "max-w-lg", "sm:max-w-lg", "overflow-hidden", "z-[61]");
+      expect(screen.getByTestId("leader-action-dialog")).toHaveClass("max-h-[90vh]", "w-[calc(100%-2rem)]", "max-w-lg", "sm:max-w-2xl", "overflow-hidden", "z-[61]");
       expect(screen.getByTestId("leader-detail-dialog")).toHaveTextContent(activeStudentName);
       if (label === t.admin.deactivate) {
         fireEvent.keyDown(screen.getByTestId("leader-action-dialog"), { key: "Escape" });
