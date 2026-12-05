@@ -1,5 +1,10 @@
 # SSMS Roadmap
 
+## Current request: no category groupings on the desktop sidebar
+- [x] Render the desktop sidebar as one flat menu without category headers or divisions
+- [x] Leave the phone and tablet categorized layouts untouched
+- [x] Add regressions, run typecheck and the full suite, verify 390/768/1440px and commit
+
 ## Current request: shared cards, headers, buttons, dialogs and filters polish
 - [ ] Refine shared presentation only, retaining Amharic/calendar, permissions, school scope and offline workflows
 - [ ] Verify populated signed-in views and dialogs at 390/768/1440px; run full Vitest and inspect automatic compilation
