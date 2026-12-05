@@ -1,5 +1,10 @@
 # SSMS Roadmap
 
+## Current request: shared cards, headers, buttons, dialogs and filters polish
+- [ ] Refine shared presentation only, retaining Amharic/calendar, permissions, school scope and offline workflows
+- [ ] Verify populated signed-in views and dialogs at 390/768/1440px; run full Vitest and inspect automatic compilation
+- [ ] Record verification limits and commit focused presentation changes
+
 ## Current request: student chart, readable reports and dual teacher registration
 - [ ] Remove the student attendance trend without changing other dashboards
 - [ ] Fix shared report filter sizing and verify 390/768/1440px views
@@ -172,8 +177,19 @@
 - [x] Verify in-place creation/detail dialogs at desktop, 375px and 320px
 - [x] Run full regression suite and inspect automatic build/typecheck results
 
+## Current request: full student-teacher experience
+- [ ] Reuse full teacher dashboard, classes, attendance, score entry and shared menus without changing student identity
+- [ ] Revalidate active school/assignment, revoke ended access and provide a clean return to student dashboard
+- [ ] Add regressions, run full tests, inspect automatic checks and verify signed-in 390px/1440px flows
+
 ## Current request: shared navigation and role-menu alignment
 - [x] Separate the shared Mezmur reading library from department management
 - [x] Add Mezmur, Announcements, Events and Tasks to every school role and workspace guard
 - [x] Remove the four standalone department management links from the Chairperson menu
 - [x] Run navigation regressions, full Vitest, automatic typecheck/build and signed-in browser checks
+
+## Current request: clean non-student department heads
+- [x] Remove unlinked sample heads, reassign their tasks/announcements to the chairperson, drop their activity rows
+- [x] Store v15 migration preserving scores, finance, assets and teachers
+- [x] Department editor accepts only registered students as head
+- [x] Tests (360 pass), build OK, 390/1440px login checks; signed-in editor not browser-checked

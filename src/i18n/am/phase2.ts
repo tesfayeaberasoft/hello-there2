@@ -106,7 +106,7 @@ export const phase2 = {
     registrationSource: "የመምህር ምዝገባ ምንጭ",
     existingStudent: "ከነባር ተማሪዎች",
     externalTeacher: "ከተማሪዎች ውጪ አዲስ መምህር",
-    teacherWorkspace: "የመምህራን ፔጅ",
+    teachersPage: "የመምህራን ፔጅ",
     registrationErrors: {
       invalid: "ከዚህ ትምህርት ቤት ንቁ ተማሪ ይምረጡ።",
       missingAccount: "ተማሪው የመግቢያ መለያ የለውም።",

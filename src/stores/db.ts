@@ -1,4 +1,5 @@
-import { studentTeacherIdentity } from "@/lib/rules/teacher-registration";
+import { cleanOrphanDepartmentHeads } from "@/lib/rules/department-head-cleanup";
+import { studentTeacherIdentity, studentTeachingActor } from "@/lib/rules/teacher-registration";
 import type { Phase3Record } from "@/types/phase3";
 import type { MembershipEnrollment, MembershipEvent, StudentDocument } from "@/features/membership/types/membership.types";
 import type { LeadershipAssignment, LeadershipPolicy, LeadershipPosition } from "@/features/leadership/types/leadership.types";
@@ -207,7 +208,7 @@ export function seedData(): DbData {
   upgradeOrganization(data, DEFAULT_TENANT_ID);
   delete (data as Partial<DbData>).phase3Records;
   seedPhase3(data, DEFAULT_TENANT_ID);
-  return data;
+  return cleanOrphanDepartmentHeads(data, DEFAULT_TENANT_ID);
 }
 
 /**
@@ -738,6 +739,8 @@ export function migrateDbData(persisted: unknown, version: number, tenantSlug: s
     data.users = data.users.map((u) => (u.tenantId ? u : { ...u, tenantId }));
   }
   seedMembershipModule(data, tenantId, isDemoTenant(tenantSlug));
+  // v15 removes unlinked sample department heads; scores, finance, assets and teachers are untouched.
+  if (version < 15) cleanOrphanDepartmentHeads(data, tenantId);
   return data as DbData;
 }
 
@@ -1732,7 +1735,9 @@ export const useDb = create<DbState>()(
 
         submitAttendance: (input) => {
           const s = get();
-          const actor = schoolActor(s, input.source === 'membership' ? 'membership' : undefined);
+          const identity = schoolActor(s, input.source === 'membership' ? 'membership' : undefined);
+          const actor = input.source !== 'membership' && identity?.role === 'student'
+            ? studentTeachingActor(identity, s.teachers, s.tenantId, s.tenantSlug) : identity;
           const source = input.source ?? (actor?.role === "membership_head" ? "membership" : "teacher");
           if (!actor || !can(actor.role, "attendance.record") || (source === "membership") !== (actor.role === "membership_head")) return fail(t.toast.noPermission);
           const cls = s.classes.find((c) => c.id === input.classId);
@@ -1769,7 +1774,9 @@ export const useDb = create<DbState>()(
         correctAttendance: (sessionId, records, reason) => {
           const state = get();
           const session = state.attendanceSessions.find(x => x.id === sessionId);
-          const actor = schoolActor(state, session && attendanceSource(session) === 'membership' ? 'membership' : undefined);
+          const identity = schoolActor(state, session && attendanceSource(session) === 'membership' ? 'membership' : undefined);
+          const actor = session && attendanceSource(session) === 'teacher' && identity?.role === 'student'
+            ? studentTeachingActor(identity, state.teachers, state.tenantId, state.tenantSlug) : identity;
           if (!actor || !session || !reason.trim() || !can(actor.role, "attendance.record") || (attendanceSource(session) === "membership") !== (actor.role === "membership_head")) return fail(t.toast.noPermission);
           const cls = state.classes.find(c => c.id === session.classId);
           if (attendanceSource(session) === "teacher" && !cls?.teacherIds.includes(actor.id) && !actor.classIds?.includes(session.classId)) return fail(t.toast.noPermission);
@@ -2124,7 +2131,7 @@ export const useDb = create<DbState>()(
     },
     {
       name: "ssms-db-v1",
-      version: 14,
+      version: 15,
       // v14 adds tenant-owned membership and leadership history without replacing saved records.
       migrate: (persisted, version) => migrateDbData(persisted, version, activeDbSlug),
       // Each school persists under its own key (see tenantDbKey) — the key follows activateTenant.

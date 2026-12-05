@@ -1,4 +1,5 @@
 import { workspaceAllows } from "@/lib/rules/phase3";
+import { TeachingWorkspaceBoundary } from '@/context/teaching-workspace';
 import { teacherWorkspaceAllows } from '@/lib/rules/teacher-registration';
 import { homeRouteForRole } from "@/lib/rules/tenant-routing";
 import { Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
@@ -63,5 +64,5 @@ export function SuspendedNotice({ slug }: { slug: string }) {
   }
 
   if(!workspaceAllows(currentUser.role,pathname)||!teacherWorkspaceAllows(currentUser,pathname)) return null;
-  return <AppShell><Outlet /></AppShell>;
+  return <TeachingWorkspaceBoundary slug={slug}><AppShell><Outlet /></AppShell></TeachingWorkspaceBoundary>;
 }

@@ -1,3 +1,5 @@
+import { useAuth } from "@/stores/auth";
+import { hasTeachingResponsibility } from "@/lib/rules/teacher-registration";
 import { DepartmentReportAction } from '@/components/reports/DepartmentReportAction';
 import { prepareScoreResults, type ScorePublication } from '@/lib/rules/score-publication';
 import { Dialog, SafeDialogContent, DialogHeader, DialogTitle, DialogDescription, DialogBody, DialogFooter, safeDialog } from '@/components/common/AdaptiveDialog';
@@ -35,12 +37,16 @@ const DAYS: Weekday[] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 const SESSION: TeacherSessionStatus[] = ["completed", "absent", "late"];
 const today = () => new Date().toISOString().slice(0, 10);
 
-type TeacherDraft = { id?: string; fullName: string; phone: string; gender: Gender; status: TeacherStatus; classIds: string[]; levelKeys?: string[]; joinDate: string };
+type TeacherDraft = { id?: string; source?: "student" | "external"; studentId?: string; query?: string; fullName: string; phone: string; gender: Gender; status: TeacherStatus; classIds: string[]; levelKeys?: string[]; joinDate: string };
 type LessonDraft = { id?: string; classId: string; level_id?: string | undefined; teacherId: string; subject: string; day: Weekday; start: string; end: string; room: string };
 
 export function EducationPage() {
   const user = useCurrentUser();
+  const teachers = useDb((s) => s.teachers);
+  const tenantId = useDb((s) => s.tenantId);
+  const slug = useAuth((s) => s.tenantSlug);
   if (user?.role === "teacher") return <TeacherWorkspace />;
+  if (user?.role === "student" && hasTeachingResponsibility(user, teachers, tenantId, slug)) return <TeacherWorkspace studentTeacher />;
   return <RequirePerm perm="education.view"><DepartmentReportAction department="education" /><Education /></RequirePerm>;
 }
 
@@ -72,6 +78,13 @@ function Education() {
   const tName = (id: string) => teachers.find((x) => x.id === id)?.fullName ?? "—";
   const cName = (id: string) => classes.find((x) => x.id === id)?.name ?? "—";
   const clName = (id: string, lv?: string) => { const n = levelsOf(classes, id).find((x) => x.id === lv)?.name; return n ? `${cName(id)} — ${n}` : cName(id); };
+  const users = useDb((s) => s.users);
+  const candidates = useMemo(() => {
+    if (!teacherEdit || teacherEdit.id || teacherEdit.source !== "student") return [];
+    const q = (teacherEdit.query ?? "").trim().toLowerCase();
+    return students.filter((st) => st.status === "active" && users.some((u) => u.studentId === st.id && u.role === "student") && !teachers.some((tc) => tc.studentId === st.id)
+      && (!q || st.fullName.toLowerCase().includes(q) || st.code.toLowerCase().includes(q))).slice(0, 20);
+  }, [teacherEdit, students, users, teachers]);
   const sName = (id: string) => students.find((x) => x.id === id)?.fullName ?? "—";
   const summaries = useMemo(() => teachers.map((tc) => ({ tc, sum: teacherAttendanceSummary(records, tc.id) })), [teachers, records]);
   const subjectOptions = useMemo(() => (activeYear && classId ? scoredSubjects(assessments, classId, activeYear.id, levelId) : []), [assessments, classId, activeYear, levelId]);
@@ -109,7 +122,9 @@ function Education() {
 
   const saveTeacher = () => {
     if (!teacherEdit) return;
-    const res = useDb.getState().saveTeacher(teacherEdit);
+    const { source, query: _q, studentId, ...rest } = teacherEdit;
+    if (source === "student" && !studentId) { toast.error(e.registrationErrors.invalid); return; }
+    const res = useDb.getState().saveTeacher({ ...rest, ...(source === "student" && studentId ? { studentId } : {}) });
     if (!res.ok) { toast.error(res.error); return; }
     toast.success(e.saved); setTeacherEdit(null);
   };
@@ -133,7 +148,7 @@ function Education() {
     toast.success(e.saved); setAttEdit(null);
   };
   const create: Record<"teachers" | "timetable" | "attendance", { label: string; run: () => void }> = {
-    teachers: { label: e.addTeacher, run: () => setTeacherEdit({ fullName: "", phone: "", gender: "M", status: "active", classIds: [], joinDate: today() }) },
+    teachers: { label: e.addTeacher, run: () => setTeacherEdit({ source: "student", query: "", fullName: "", phone: "", gender: "M", status: "active", classIds: [], joinDate: today() }) },
     timetable: { label: e.addLesson, run: () => setLessonEdit({ classId: yearClasses[0]?.id ?? "", teacherId: "", subject: "", day, start: "08:00", end: "09:00", room: "" }) },
     attendance: { label: e.record, run: () => setAttEdit({ teacherId: teachers[0]?.id ?? "", date: today(), status: "completed" }) },
   };
@@ -235,7 +250,34 @@ function Education() {
 
       {teacherEdit && assign && (
         <Editor title={teacherEdit.id ? e.editTeacher : e.addTeacher} close={() => setTeacherEdit(null)} submit={saveTeacher} busy={false}>
-          <Text label={e.name} value={teacherEdit.fullName} onChange={(v) => setTeacherEdit({ ...teacherEdit, fullName: v })} required />
+          {!teacherEdit.id && (
+            <Field label={e.registrationSource}>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {(["student", "external"] as const).map((src) => (
+                  <button key={src} type="button" aria-pressed={teacherEdit.source === src} onClick={() => { const { studentId: _s, ...base } = teacherEdit; setTeacherEdit({ ...base, source: src, fullName: "", phone: "", query: "" }); }}
+                    className={`tap min-w-0 rounded-lg border px-3 py-2 text-left text-sm break-words ${teacherEdit.source === src ? "border-primary bg-primary/10 font-semibold" : "border-input"}`}>
+                    {src === "student" ? e.existingStudent : e.externalTeacher}
+                  </button>
+                ))}
+              </div>
+            </Field>
+          )}
+          {!teacherEdit.id && teacherEdit.source === "student" ? (
+            <div className="space-y-2">
+              <Text label={e.searchStudent} value={teacherEdit.query ?? ""} onChange={(v) => setTeacherEdit({ ...teacherEdit, query: v })} />
+              <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border p-1">
+                {candidates.length === 0 ? <p className="p-2 text-sm text-muted-foreground">{e.noStudentMatch}</p> : candidates.map((st) => (
+                  <button key={st.id} type="button" aria-pressed={teacherEdit.studentId === st.id} onClick={() => setTeacherEdit({ ...teacherEdit, studentId: st.id, fullName: st.fullName, phone: st.phone, gender: st.gender })}
+                    className={`tap block w-full min-w-0 rounded-md px-3 py-2 text-left text-sm break-words ${teacherEdit.studentId === st.id ? "bg-primary/10 font-semibold" : "hover:bg-muted"}`}>
+                    {st.fullName} <span className="text-muted-foreground">· {st.code}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <Text label={e.name} value={teacherEdit.fullName} onChange={(v) => setTeacherEdit({ ...teacherEdit, fullName: v })} required />
+          )}
+          {!teacherEdit.id && teacherEdit.source === "external" && <p className="text-xs text-muted-foreground">{e.teachersPage}</p>}
           <div className="grid gap-4 sm:grid-cols-2">
             <Text label={e.phone} type="tel" value={teacherEdit.phone} onChange={(v) => setTeacherEdit({ ...teacherEdit, phone: v })} />
             <Field label={e.gender}><select className={selectClass} value={teacherEdit.gender} onChange={(ev) => setTeacherEdit({ ...teacherEdit, gender: ev.target.value as Gender })}><option value="M">{c.M}</option><option value="F">{c.F}</option></select></Field>

@@ -34,6 +34,7 @@ import { useScopedPath } from "@/hooks/use-scoped-path";
 import { assignedLessonsForTeacher } from "@/lib/rules/education";
 import { useStudentTimetable, TimetableDialogButton } from "@/components/students/StudentTimetable";
 import { StudentLeadershipCard } from "@/components/leadership/StudentLeadershipCard";
+import { useTeachingWorkspace } from '@/context/teaching-workspace';
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -56,6 +57,7 @@ const studentHeroButton = "w-full justify-start px-2.5 py-2.5 sm:px-3 xl:w-auto 
 export function DashboardPage(){
  const db=useDb(),user=useCurrentUser(),queue=useSyncQueue(s=>s.items);const d=t.dashboard,w=t.workspace;
  const scope=useScopedPath();
+ const teaching=useTeachingWorkspace();
  const [quick,setQuick]=useState<string|null>(null);const timetable=useStudentTimetable(user?.role==='student'?user.studentId:undefined);const closeQuick=useCallback(()=>setQuick(null),[]);
  if(!user)return null;
  const role=user.role,pk=presentationKey(role),own=db.students.find(s=>s.id===user.studentId);
@@ -117,8 +119,8 @@ export function DashboardPage(){
  {(role==='development'||role==='development_head')&&<Panel title={d.projects}>{db.devProjects.filter(p=>!p.tenant_id||p.tenant_id===db.tenantId).map(p=><div key={p.id} className="py-3 border-b"><p>{p.title} · {p.progress}%</p><progress className="w-full accent-brand" value={p.progress} max={100} aria-label={p.title}/></div>)}</Panel>}
  {role==='mezmur'&&<Panel title={d.practiceSchedule}>{db.practiceSchedules.filter(p=>p.date>=todayIso()).slice(0,5).map(p=><p key={p.id} className="border-b py-3 break-words">{p.title} · <DateText iso={p.date}/> · {p.startTime} — {p.endTime} · {p.location}</p>)}</Panel>}
  {role==='teacher'&&<Panel title={t.phase2.education.teacherSchedule}>{teacherLessons.length?teacherLessons.map(lesson=><div key={lesson.id} className="border-b py-3 last:border-0"><p className="break-words font-medium">{t.phase2.education.days[lesson.day]} · {lesson.start}–{lesson.end} · {lesson.subject}</p><p className="break-words text-sm text-muted-foreground">{db.classes.find(c=>c.id===lesson.classId)?.name} · {lesson.room}</p></div>):<EmptyState title={t.phase2.education.noAssignedLessons}/>}</Panel>}
- <div className="grid min-w-0 gap-4 md:grid-cols-2"><Panel title={d.upcomingEvents}>{upcoming.length?upcoming.map(e=><p className="border-b py-3 break-words" key={e.id}>{e.title} · <DateText iso={e.startDate}/></p>):<EmptyState title={d.noUpcoming}/>}</Panel><Panel title={d.myTasks}>{pending.length?pending.slice(0,5).map(task=><p className="border-b py-3 break-words" key={task.id}>{task.title} · <DateText iso={task.dueDate}/>{task.dueDate<todayIso()&&<span className="text-destructive"> · {w.overdue}</span>}</p>):<EmptyState/>}</Panel></div>
- <Panel title={d.recentAnnouncements}>{announcements.length?announcements.map(a=><article className="border-b py-3 break-words" key={a.id}><h3 className="font-semibold">{a.title}</h3><p className="text-sm whitespace-pre-wrap">{a.body}</p></article>):<EmptyState/>}<Button asChild className="tap mt-3" variant="outline"><Link to={scope("/announcements") as "/announcements"}>{t.actions.seeAll}</Link></Button></Panel>
+ {!teaching&&<div className="grid min-w-0 gap-4 md:grid-cols-2"><Panel title={d.upcomingEvents}>{upcoming.length?upcoming.map(e=><p className="border-b py-3 break-words" key={e.id}>{e.title} · <DateText iso={e.startDate}/></p>):<EmptyState title={d.noUpcoming}/>}</Panel><Panel title={d.myTasks}>{pending.length?pending.slice(0,5).map(task=><p className="border-b py-3 break-words" key={task.id}>{task.title} · <DateText iso={task.dueDate}/>{task.dueDate<todayIso()&&<span className="text-destructive"> · {w.overdue}</span>}</p>):<EmptyState/>}</Panel></div>}
+ {!teaching&&<Panel title={d.recentAnnouncements}>{announcements.length?announcements.map(a=><article className="border-b py-3 break-words" key={a.id}><h3 className="font-semibold">{a.title}</h3><p className="text-sm whitespace-pre-wrap">{a.body}</p></article>):<EmptyState/>}<Button asChild className="tap mt-3" variant="outline"><Link to={scope("/announcements") as "/announcements"} search={(teaching?{mode:'teacher'}:{}) as never}>{t.actions.seeAll}</Link></Button></Panel>}
  {quick&&(()=>{const label=actions[pk].find(a=>a.id===quick.split(':')[0])?.label??(quick.startsWith('record')?q.record:undefined);return <QuickHost key={quick} action={quick} {...(label?{title:label}:{})} onDone={closeQuick} onSwitch={setQuick}/>;})()}
  </div></RequirePerm>;
 }

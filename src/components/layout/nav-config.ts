@@ -67,6 +67,7 @@ export interface NavItem {
   tab?: string;
   /** Department a leadership item manages, carried as `?d=`. */
   dept?: string;
+  mode?: 'teacher';
 }
 
 export const NAV: NavItem[] = [
@@ -91,6 +92,12 @@ export const NAV: NavItem[] = [
   { key: "reports", to: "/reports", label: t.nav.reports, short: t.nav.reports, icon: BarChart3, perm: "reports.view", accent: "teal", group: "system" },
   { key: "admin", to: "/admin", label: t.nav.settings, short: t.nav.settingsShort, icon: Settings, perm: "admin.users", accent: "navy", group: "system" },
 ];
+
+/** Student-dashboard menus that never appear inside the teaching workspace. */
+export const STUDENT_ONLY_IN_TEACHING: readonly string[] = ["events", "mezmur", "announcements"];
+
+/** The exit link back to the student dashboard is never shown as the current page. */
+export const navLinkCanBeActive = (key?: string) => key !== 'ld-back';
 
 export const SHARED_NAV_KEYS = ["mezmur", "announcements", "events", "tasks"] as const;
 
@@ -137,7 +144,7 @@ export function teachingNavFor(user: User | undefined, teachers: readonly Teache
   const teacherItem: NavItem = { key: 't-workspace', to: '/education', label: t.phase2.education.teacherWorkspace, short: t.phase2.education.teachers, icon: NotebookPen, perm: 'education.view', accent: 'teal', group: 'academic' };
   if (user?.teacherOnly && user.role === 'teacher') return [teacherItem];
   if (user?.role !== 'student' || !hasTeachingResponsibility(user, teachers, tenantId, slug)) return base;
-  if (inTeaching) return [teacherItem, backToStudentNav()];
+  if (inTeaching) return [backToStudentNav(), ...navFor('teacher').filter((item) => !STUDENT_ONLY_IN_TEACHING.includes(item.key)).map((item): NavItem => ({ ...item, mode: 'teacher' }))];
   return [...base, teacherItem];
 }
 

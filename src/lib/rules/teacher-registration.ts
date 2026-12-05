@@ -19,6 +19,24 @@ export function hasTeachingResponsibility(user: User | undefined, teachers: read
   return teachers.some(row => row.userId === user.id && row.tenant_id === tenantId && row.status === 'active' && (user.role === 'teacher' || (user.role === 'student' && !!user.studentId && row.studentId === user.studentId)));
 }
 
+/** Active teaching rows a student-teacher sees as a leadership responsibility on the student dashboard. */
+export function activeTeachingResponsibilities(user: User | undefined, teachers: readonly Teacher[], tenantId: string | null | undefined, slug?: string | null): Teacher[] {
+  if (user?.role !== 'student' || !hasTeachingResponsibility(user, teachers, tenantId, slug)) return [];
+  return teachers.filter(row => row.userId === user.id && row.tenant_id === tenantId && row.status === 'active' && row.studentId === user.studentId);
+}
+
 export function teacherWorkspaceAllows(user: Pick<User, 'role' | 'teacherOnly'>, pathname: string): boolean {
   return !user.teacherOnly || (user.role === 'teacher' && pathname.split('/').filter(Boolean).at(-1) === 'education');
+}
+
+/** Presentation-only teacher actor: never persist it or use it to grant department management. */
+export function studentTeachingActor(user: User | undefined, teachers: readonly Teacher[], tenantId: string | null, slug: string | null): User | undefined {
+  if (user?.role !== 'student' || !hasTeachingResponsibility(user, teachers, tenantId, slug)) return undefined;
+  const teaching = activeTeachingResponsibilities(user, teachers, tenantId, slug)[0];
+  if (!teaching) return undefined;
+  return { ...user, role: 'teacher', classIds: [...teaching.classIds], teacherOnly: false };
+}
+
+export function teachingPageAllowed(pathname: string): boolean {
+  return ['dashboard', 'education', 'classes', 'attendance', 'events', 'tasks', 'announcements', 'mezmur-library'].includes(pathname.split('/').filter(Boolean).at(-1) ?? '');
 }
