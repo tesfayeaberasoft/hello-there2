@@ -1,8 +1,8 @@
-import type { Role } from "@/types/models";
+import type { AuditLog, Role } from "@/types/models";
 import { academicYearOf } from "./historicalRules";
 import type { HistoricalContext, HistoricalDataset } from "../types/historicalData";
 import type { HistoryWriteContext } from "../types/part2";
-import type { AuditEntry, CloseCheck, PeriodAction, PeriodKind, PeriodRecord, PeriodStatus } from "../types/part3";
+import type { AuditEntity, AuditEntry, CloseCheck, PeriodAction, PeriodKind, PeriodRecord, PeriodStatus } from "../types/part3";
 
 const own = (r: { tenantId: string; schoolSlug: string }, ctx: HistoricalContext) => !!ctx.tenantId && !!ctx.schoolSlug && r.tenantId === ctx.tenantId && r.schoolSlug === ctx.schoolSlug;
 const APPROVERS: Role[] = ["manager", "school_manager"];
@@ -89,4 +89,19 @@ export function filterAudit(rows: AuditEntry[], f: { entity?: string; actor?: st
   const q = f.query?.trim().toLocaleLowerCase();
   return rows.filter(r => (!f.entity || r.entity === f.entity) && (!f.actor || r.actorId === f.actor) && (!f.from || r.at.slice(0, 10) >= f.from) && (!f.to || r.at.slice(0, 10) <= f.to)
     && (!q || [r.details, r.recordId, r.actorId].some(v => v.toLocaleLowerCase().includes(q))));
+}
+
+const ENTITY_HINTS: [RegExp, AuditEntity][] = [
+  [/ዓመት|ዘመን|መዝጊያ/, "period"], [/ሰነድ/, "document"], [/ንብረት/, "asset"], [/ፋይናንስ|ገቢ|ወጪ|ክፍያ|ማስተካከያ/, "finance"],
+  [/መምህር/, "teacher"], [/አመራር|ኃላፊነት|ሹመት/, "leadership"], [/ተጠቃሚ|መለያ|ፈቃድ|ሚና|ቅንብር/, "permission"], [/ተማሪ|አባል|ምድብ/, "student"],
+];
+/** Classifies a school action-log row into the audit entity it touched. */
+export function auditEntityOf(log: Pick<AuditLog, "module" | "entity">): AuditEntity {
+  const text = `${log.entity} ${log.module}`;
+  return ENTITY_HINTS.find(([re]) => re.test(text))?.[1] ?? "other";
+}
+/** The active school's own action log, stamped with its scope; callers pass only that school's dataset. */
+export function storeAuditEntries(logs: AuditLog[], ctx: HistoricalContext): AuditEntry[] {
+  if (!ctx.tenantId || !ctx.schoolSlug) return [];
+  return logs.map(l => ({ id: `log-${l.id}`, tenantId: ctx.tenantId, schoolSlug: ctx.schoolSlug, isSample: false, actorId: l.userId, action: l.action, entity: auditEntityOf(l), recordId: l.entityId, at: l.createdAt, details: [l.module, l.details].filter(Boolean).join(" · ") }));
 }

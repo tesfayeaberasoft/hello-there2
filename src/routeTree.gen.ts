@@ -72,6 +72,8 @@ import { Route as SchoolSlugAuthedTasksRouteImport } from './routes/$schoolSlug/
 import { Route as AuthenticatedHistoryIndexRouteImport } from './routes/_authenticated/history.index'
 import { Route as AuthenticatedHistoryAssetsRouteImport } from './routes/_authenticated/history.assets'
 import { Route as AuthenticatedHistoryAttendanceRouteImport } from './routes/_authenticated/history.attendance'
+import { Route as AuthenticatedHistoryAuditRouteImport } from './routes/_authenticated/history.audit'
+import { Route as AuthenticatedHistoryClosingRouteImport } from './routes/_authenticated/history.closing'
 import { Route as AuthenticatedHistoryDepartmentsRouteImport } from './routes/_authenticated/history.departments'
 import { Route as AuthenticatedHistoryDocumentsRouteImport } from './routes/_authenticated/history.documents'
 import { Route as AuthenticatedHistoryEducationRouteImport } from './routes/_authenticated/history.education'
@@ -430,6 +432,18 @@ const AuthenticatedHistoryAttendanceRoute =
     path: '/attendance',
     getParentRoute: () => AuthenticatedHistoryRoute,
   } as any)
+const AuthenticatedHistoryAuditRoute =
+  AuthenticatedHistoryAuditRouteImport.update({
+    id: '/audit',
+    path: '/audit',
+    getParentRoute: () => AuthenticatedHistoryRoute,
+  } as any)
+const AuthenticatedHistoryClosingRoute =
+  AuthenticatedHistoryClosingRouteImport.update({
+    id: '/closing',
+    path: '/closing',
+    getParentRoute: () => AuthenticatedHistoryRoute,
+  } as any)
 const AuthenticatedHistoryDepartmentsRoute =
   AuthenticatedHistoryDepartmentsRouteImport.update({
     id: '/departments',
@@ -617,6 +631,8 @@ export interface FileRoutesByFullPath {
   '/$schoolSlug/tasks': typeof SchoolSlugAuthedTasksRoute
   '/history/assets': typeof AuthenticatedHistoryAssetsRoute
   '/history/attendance': typeof AuthenticatedHistoryAttendanceRoute
+  '/history/audit': typeof AuthenticatedHistoryAuditRoute
+  '/history/closing': typeof AuthenticatedHistoryClosingRoute
   '/history/departments': typeof AuthenticatedHistoryDepartmentsRoute
   '/history/documents': typeof AuthenticatedHistoryDocumentsRoute
   '/history/education': typeof AuthenticatedHistoryEducationRoute
@@ -697,6 +713,8 @@ export interface FileRoutesByTo {
   '/$schoolSlug/tasks': typeof SchoolSlugAuthedTasksRoute
   '/history/assets': typeof AuthenticatedHistoryAssetsRoute
   '/history/attendance': typeof AuthenticatedHistoryAttendanceRoute
+  '/history/audit': typeof AuthenticatedHistoryAuditRoute
+  '/history/closing': typeof AuthenticatedHistoryClosingRoute
   '/history/departments': typeof AuthenticatedHistoryDepartmentsRoute
   '/history/documents': typeof AuthenticatedHistoryDocumentsRoute
   '/history/education': typeof AuthenticatedHistoryEducationRoute
@@ -784,6 +802,8 @@ export interface FileRoutesById {
   '/$schoolSlug/_authed/tasks': typeof SchoolSlugAuthedTasksRoute
   '/_authenticated/history/assets': typeof AuthenticatedHistoryAssetsRoute
   '/_authenticated/history/attendance': typeof AuthenticatedHistoryAttendanceRoute
+  '/_authenticated/history/audit': typeof AuthenticatedHistoryAuditRoute
+  '/_authenticated/history/closing': typeof AuthenticatedHistoryClosingRoute
   '/_authenticated/history/departments': typeof AuthenticatedHistoryDepartmentsRoute
   '/_authenticated/history/documents': typeof AuthenticatedHistoryDocumentsRoute
   '/_authenticated/history/education': typeof AuthenticatedHistoryEducationRoute
@@ -870,6 +890,8 @@ export interface FileRouteTypes {
     | '/$schoolSlug/tasks'
     | '/history/assets'
     | '/history/attendance'
+    | '/history/audit'
+    | '/history/closing'
     | '/history/departments'
     | '/history/documents'
     | '/history/education'
@@ -950,6 +972,8 @@ export interface FileRouteTypes {
     | '/$schoolSlug/tasks'
     | '/history/assets'
     | '/history/attendance'
+    | '/history/audit'
+    | '/history/closing'
     | '/history/departments'
     | '/history/documents'
     | '/history/education'
@@ -1036,6 +1060,8 @@ export interface FileRouteTypes {
     | '/$schoolSlug/_authed/tasks'
     | '/_authenticated/history/assets'
     | '/_authenticated/history/attendance'
+    | '/_authenticated/history/audit'
+    | '/_authenticated/history/closing'
     | '/_authenticated/history/departments'
     | '/_authenticated/history/documents'
     | '/_authenticated/history/education'
@@ -1513,6 +1539,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHistoryAttendanceRouteImport
       parentRoute: typeof AuthenticatedHistoryRoute
     }
+    '/_authenticated/history/audit': {
+      id: '/_authenticated/history/audit'
+      path: '/audit'
+      fullPath: '/history/audit'
+      preLoaderRoute: typeof AuthenticatedHistoryAuditRouteImport
+      parentRoute: typeof AuthenticatedHistoryRoute
+    }
+    '/_authenticated/history/closing': {
+      id: '/_authenticated/history/closing'
+      path: '/closing'
+      fullPath: '/history/closing'
+      preLoaderRoute: typeof AuthenticatedHistoryClosingRouteImport
+      parentRoute: typeof AuthenticatedHistoryRoute
+    }
     '/_authenticated/history/departments': {
       id: '/_authenticated/history/departments'
       path: '/departments'
@@ -1780,6 +1820,8 @@ const SchoolSlugRouteWithChildren = SchoolSlugRoute._addFileChildren(
 interface AuthenticatedHistoryRouteChildren {
   AuthenticatedHistoryAssetsRoute: typeof AuthenticatedHistoryAssetsRoute
   AuthenticatedHistoryAttendanceRoute: typeof AuthenticatedHistoryAttendanceRoute
+  AuthenticatedHistoryAuditRoute: typeof AuthenticatedHistoryAuditRoute
+  AuthenticatedHistoryClosingRoute: typeof AuthenticatedHistoryClosingRoute
   AuthenticatedHistoryDepartmentsRoute: typeof AuthenticatedHistoryDepartmentsRoute
   AuthenticatedHistoryDocumentsRoute: typeof AuthenticatedHistoryDocumentsRoute
   AuthenticatedHistoryEducationRoute: typeof AuthenticatedHistoryEducationRoute
@@ -1792,6 +1834,8 @@ interface AuthenticatedHistoryRouteChildren {
 const AuthenticatedHistoryRouteChildren: AuthenticatedHistoryRouteChildren = {
   AuthenticatedHistoryAssetsRoute: AuthenticatedHistoryAssetsRoute,
   AuthenticatedHistoryAttendanceRoute: AuthenticatedHistoryAttendanceRoute,
+  AuthenticatedHistoryAuditRoute: AuthenticatedHistoryAuditRoute,
+  AuthenticatedHistoryClosingRoute: AuthenticatedHistoryClosingRoute,
   AuthenticatedHistoryDepartmentsRoute: AuthenticatedHistoryDepartmentsRoute,
   AuthenticatedHistoryDocumentsRoute: AuthenticatedHistoryDocumentsRoute,
   AuthenticatedHistoryEducationRoute: AuthenticatedHistoryEducationRoute,
