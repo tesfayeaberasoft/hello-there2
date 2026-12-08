@@ -1,7 +1,7 @@
 import { DepartmentReportAction } from '@/components/reports/DepartmentReportAction';
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, Contact, KeyRound, UserCheck, Pencil, Users, UsersRound, ArrowRightLeft, Plus } from "lucide-react";
+import { AlertTriangle, Archive, BookOpen, Contact, KeyRound, RotateCcw, UserCheck, Pencil, Users, ArrowRightLeft, Plus } from "lucide-react";
 import { useDb, type NewStudent } from "@/stores/db";
 import { useCan } from "@/hooks/use-session";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Editor, Pick, Records, Text, selectClass } from "@/components/finance/ModuleUi";
 import { StudentFields, newStudent, validStudent, CopyUsername } from "@/components/students/StudentProfile";
 import { Field } from "@/components/common/Field";
-import { followUpReasons, hasLoginAccount, membershipKpis, participationRate, studentAttendance } from "@/lib/rules/membership";
+import { followUpReasons, hasLoginAccount, membershipKpis, studentAttendance } from "@/lib/rules/membership";
 import type { Student, StudentStatus } from "@/types/models";
 import { t } from "@/i18n";
 import { useUrlTab } from "@/hooks/use-url-tab";
@@ -23,15 +23,17 @@ import { attendanceForRole } from "@/lib/rules/attendance";
 
 import { BackToDashboard, OverviewCard, QuickActions, SectionLinks } from "@/components/dept/DeptUi";
 import { ClipboardCheck } from "lucide-react";
+import { MembershipLifecycle } from "@/components/membership/MembershipLifecycle";
 
 const m = t.phase2.membership;
 const c = t.phase2.common;
-const TABS = ["dashboard", "members", "followUp", "roles"] as const;
+const ml = t.membershipLeadership;
+const TABS = ["dashboard", "members", "followUp", "lifecycle"] as const;
 const dm = t.phase2.deptNav.membership;
-const TITLES = { members: dm.register, followUp: dm.followUp, roles: dm.roles } as const;
+const TITLES = { members: dm.register, followUp: dm.followUp, lifecycle: ml.membershipHistory } as const;
 type Tab = (typeof TABS)[number];
 const STATUSES: StudentStatus[] = ["active", "inactive", "transferred", "graduated"];
-const TONE = { active: "success", inactive: "muted", transferred: "info", graduated: "gold" } as const;
+const TONE = { active: "success", inactive: "muted", archived: "muted", transferred: "info", graduated: "gold", withdrawn: "muted" } as const;
 
 export function MembershipPage() {
   return <RequirePerm perm="membership.view"><DepartmentReportAction department="membership" /><Membership /></RequirePerm>;
@@ -41,10 +43,11 @@ function Membership() {
   const students = useDb((s) => s.students);
   const allSessions = useDb((s) => s.attendanceSessions);
   const sessions = useMemo(() => attendanceForRole(allSessions, "membership_head"), [allSessions]);
-  const holders = useDb((s) => s.roleHolders);
+  const membershipEvents = useDb((s) => s.membershipEvents);
+  const membershipEnrollments = useDb((s) => s.membershipEnrollments);
+  const tenantId = useDb((s) => s.tenantId);
   const users = useDb((s) => s.users);
   const classes = useDb((s) => s.classes);
-  const departments = useDb((s) => s.departments);
   const manage = useCan("membership.manage");
   const [tab, setTab] = useUrlTab(TABS, "dashboard");
   const [q, setQ] = useState("");
@@ -53,13 +56,15 @@ function Membership() {
   const [detail, setDetail] = useState<string | null>(null);
   const [loginPick, setLoginPick] = useState<string | null>(null);
   const [attendanceOpen, setAttendanceOpen] = useState(false);
-  const [roleEdit, setRoleEdit] = useState<{ id?: string; studentId: string; departmentId: string; roleTitle: string; held: string; attended: string; since: string } | null>(null);
 
-  const kpis = useMemo(() => membershipKpis(students, sessions, holders), [students, sessions, holders]);
+  const kpis = useMemo(() => membershipKpis(students, sessions, []), [students, sessions]);
+  const archivedCount = students.filter((student) => student.status === "archived").length;
+  const withdrawnCount = students.filter((student) => student.status === "withdrawn").length;
+  const reactivatedCount = new Set(membershipEvents.filter((event) => event.tenant_id === (tenantId ?? "school-baja") && event.type === "reactivated").map((event) => event.studentId)).size;
+  const activeEnrollmentCount = membershipEnrollments.filter((enrollment) => enrollment.tenant_id === (tenantId ?? "school-baja") && enrollment.status === "active").length;
   const className = (id: string) => classes.find((x) => x.id === id)?.name ?? "—";
-  const nameOf = (id: string) => students.find((x) => x.id === id)?.fullName ?? "—";
 
-  const members = students.filter((s) => (!status || s.status === status) && (!q.trim() || `${s.fullName} ${s.code} ${s.christianName}`.toLowerCase().includes(q.trim().toLowerCase())));
+  const members = students.filter((s) => s.status !== "archived" && s.status !== "withdrawn" && (!status || s.status === status) && (!q.trim() || `${s.fullName} ${s.code} ${s.christianName}`.toLowerCase().includes(q.trim().toLowerCase())));
   const followUp = students
     .filter((s) => s.status === "active")
     .map((s) => ({ s, a: studentAttendance(sessions, s.id) }))
@@ -76,30 +81,13 @@ function Membership() {
     setEditing(null);
   };
 
-  const saveRole = () => {
-    if (!roleEdit) return;
-    const res = useDb.getState().saveRoleHolder({
-      ...(roleEdit.id ? { id: roleEdit.id } : {}),
-      studentId: roleEdit.studentId,
-      ...(roleEdit.departmentId ? { departmentId: roleEdit.departmentId } : {}),
-      roleTitle: roleEdit.roleTitle,
-      meetingsHeld: Number(roleEdit.held) || 0,
-      meetingsAttended: Number(roleEdit.attended) || 0,
-      since: roleEdit.since,
-    });
-    if (!res.ok) { toast.error(res.error); return; }
-    toast.success(m.saved);
-    setRoleEdit(null);
-  };
-
   const openNew = () => setEditing({ value: newStudent() });
-  const newRole = () => setRoleEdit({ studentId: "", departmentId: "", roleTitle: "", held: "0", attended: "0", since: new Date().toISOString().slice(0, 10) });
 
   return (
     <div className="pb-24 md:pb-6">
       {tab !== "dashboard" && <BackToDashboard to="/membership" />}
-      <PageHeader title={tab === "dashboard" ? dm.home : TITLES[tab]} description={tab === "dashboard" ? m.description : m.views[tab]} icon={Contact} actions={manage && tab !== "dashboard" ? (
-        <Button className="tap hidden min-h-11 md:inline-flex" onClick={tab === "roles" ? newRole : openNew}><Plus className="h-4 w-4" />{tab === "roles" ? m.addRole : m.register}</Button>
+      <PageHeader title={tab === "dashboard" ? dm.home : TITLES[tab]} description={tab === "dashboard" ? m.description : tab === "lifecycle" ? ml.membershipHistory : m.views[tab]} icon={Contact} actions={manage && tab === "members" ? (
+        <Button className="tap hidden min-h-11 md:inline-flex" onClick={openNew}><Plus className="h-4 w-4" />{m.register}</Button>
       ) : undefined} />
 
       {tab === "dashboard" && (
@@ -108,15 +96,18 @@ function Membership() {
             <StatCard label={m.total} value={kpis.total} icon={Users} />
             <StatCard label={m.activeInactive} value={`${kpis.active} / ${kpis.inactive}`} icon={UserCheck} />
             <StatCard label={m.transferredGraduated} value={`${kpis.transferred} / ${kpis.graduated}`} icon={ArrowRightLeft} />
-            <StatCard label={m.roleHolders} value={kpis.roleHolders} icon={UsersRound} />
+            <StatCard label={ml.membershipHistory} value={membershipEvents.length + membershipEnrollments.length} icon={ArrowRightLeft} />
             <StatCard label={m.regular} value={kpis.regular} icon={UserCheck} />
             <StatCard label={m.followUp} value={kpis.followUp} icon={AlertTriangle} className="col-span-2 lg:col-span-3" />
+            <StatCard label={m.statuses.archived} value={archivedCount} icon={Archive} />
+            <StatCard label={m.statuses.withdrawn} value={withdrawnCount} icon={Archive} />
+            <StatCard label={ml.reactivated} value={reactivatedCount} icon={RotateCcw} />
+            <StatCard label={ml.profileTabs.academic} value={activeEnrollmentCount} icon={BookOpen} />
           </div>
           {manage && <QuickActions actions={[
             { label: m.quick.register, icon: Plus, run: openNew },
             { label: m.quick.login, icon: KeyRound, run: () => setLoginPick("") },
             { label: m.quick.attendance, icon: ClipboardCheck, run: () => setAttendanceOpen(true) },
-            { label: m.quick.role, icon: UsersRound, run: newRole },
           ]} />}
           <div className="mb-5">
             <OverviewCard title={m.recentFollowUp}>
@@ -130,7 +121,7 @@ function Membership() {
           <SectionLinks to="/membership" items={[
             { tab: "members", label: dm.register, hint: m.views.members, icon: Users },
             { tab: "followUp", label: dm.followUp, hint: m.views.followUp, icon: AlertTriangle },
-            { tab: "roles", label: dm.roles, hint: m.views.roles, icon: UsersRound },
+            { tab: "lifecycle", label: ml.membershipHistory, hint: ml.tabs.archived, icon: ArrowRightLeft },
           ]} />
         </>
       )}
@@ -173,19 +164,9 @@ function Membership() {
         />
       )}
 
-      {tab === "roles" && (
-        <Records
-          headers={[m.student, m.role, m.department, m.participation]}
-          emptyTitle={m.noRoles}
-          rows={holders.map((h) => ({
-            id: h.id,
-            ...(manage ? { onOpen: () => setRoleEdit({ id: h.id, studentId: h.studentId, departmentId: h.departmentId ?? "", roleTitle: h.roleTitle, held: String(h.meetingsHeld), attended: String(h.meetingsAttended), since: h.since }) } : {}),
-            cells: [nameOf(h.studentId), h.roleTitle, departments.find((d) => d.id === h.departmentId)?.name ?? "—", `${participationRate(h)}% (${h.meetingsAttended}/${h.meetingsHeld})`],
-          }))}
-        />
-      )}
+      {tab === "lifecycle" && <MembershipLifecycle />}
 
-      {manage && tab !== "dashboard" && <Fab label={tab === "roles" ? m.addRole : m.register} onClick={tab === "roles" ? newRole : openNew} />}
+      {manage && tab === "members" && <Fab label={m.register} onClick={openNew} />}
 
       {attendanceOpen && <AttendancePage quick={{ action: "record", title: m.quick.attendance, onDone: () => setAttendanceOpen(false) }} />}
 
@@ -205,18 +186,6 @@ function Membership() {
         </Editor>
       )}
 
-      {roleEdit && (
-        <Editor title={roleEdit.id ? m.role : m.addRole} close={() => setRoleEdit(null)} submit={saveRole} busy={false}>
-          <Pick label={m.student} value={roleEdit.studentId} onChange={(v) => setRoleEdit({ ...roleEdit, studentId: v })} options={students.filter((s) => s.status === "active").map((s) => ({ id: s.id, name: `${s.fullName} (${s.code})` }))} />
-          <Text label={m.role} value={roleEdit.roleTitle} onChange={(v) => setRoleEdit({ ...roleEdit, roleTitle: v })} required />
-          <Pick label={m.department} value={roleEdit.departmentId} onChange={(v) => setRoleEdit({ ...roleEdit, departmentId: v })} options={departments} optional />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Text label={m.meetingsHeld} type="number" min={0} value={roleEdit.held} onChange={(v) => setRoleEdit({ ...roleEdit, held: v })} />
-            <Text label={m.meetingsAttended} type="number" min={0} value={roleEdit.attended} onChange={(v) => setRoleEdit({ ...roleEdit, attended: v })} />
-          </div>
-          <Text label={`${m.since} (${m.fromDate})`} type="date" value={roleEdit.since} onChange={(v) => setRoleEdit({ ...roleEdit, since: v })} />
-        </Editor>
-      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { DepartmentReportAction } from '@/components/reports/DepartmentReportAction';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Wallet, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { toast } from 'sonner';
@@ -10,22 +10,25 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { Panel } from '@/components/common/Panel';
 import { StatCard } from '@/components/common/StatCard';
 import { Field } from '@/components/common/Field';
+import { Input } from '@/components/ui/input';
 import { DateField } from '@/components/common/DateField';
 import { DateText } from '@/components/common/DateText';
 import { SearchInput } from '@/components/common/SearchInput';
 import { EmptyState } from '@/components/common/EmptyState';
 import { formatETB } from '@/lib/format';
-import { todayIso, isoToEth } from '@/lib/ethiopian-calendar';
+import { ETH_MONTHS, ethToIso, formatEthDate, formatEthiopianMonth, isoToEth, todayIso } from '@/lib/ethiopian-calendar';
 import { computeBalance, countsTowardBalance, reconcile, isHighExpense } from '@/lib/rules/finance';
 import { matchesAny } from '@/lib/amharic-search';
 import { downloadCsv } from '@/lib/export';
 import { ACCENT } from '@/lib/accent';
+import { t } from '@/i18n';
 import { finance as f } from '@/i18n/am/finance';
 import type { Transaction, PaymentMethod } from '@/types/models';
 import { Action, Editor, Pick, Records, TabPills, Text } from './ModuleUi';
 import { Fab } from '@/components/common/Fab';
 import { useQuickDone, type Quick } from '@/components/quick/quick';
 import { FilterBar } from '@/components/common/FilterBar';
+import { useUrlTab } from '@/hooks/use-url-tab';
 
 type Tab='overview'|'ledger'|'transfers'|'contributions'|'reconciliation'|'review';
 type Mode='Income'|'Expense'|'reverse'|'adjust'|'reject'|'transfer'|'contribution'|'account'|'category';
@@ -33,10 +36,18 @@ const options=(r:Record<string,string>)=>Object.entries(r).map(([id,name])=>({id
 const positive=(v:string)=>Number.isFinite(Number(v))&&Number(v)>0;
 const safe=(v:string|number)=>typeof v==='string'&&/^[=+\-@\t\r]/.test(v)?`'${v}`:v;
 function csv(name:string,headers:string[],rows:(string|number)[][]){downloadCsv(name,headers,rows.map(row=>row.map(safe)));}
+function EthiopianPeriodField({value,onChange,label}:{value:string;onChange:(value:string)=>void;label:string}){
+ const match=/^(\d{1,4})-(\d{2})$/.exec(value),eth=isoToEth(todayIso()),year=match?Number(match[1]):eth.year,month=match?Number(match[2]):eth.month;
+ const [yearText,setYearText]=useState(String(year));
+ useEffect(()=>setYearText(String(year)),[year]);
+ const setMonth=(next:number)=>onChange(`${year}-${String(next).padStart(2,'0')}`);
+ return <Field label={label}><div className="grid min-w-0 grid-cols-2 gap-2"><select aria-label={t.membershipLeadership.month} className="tap h-11 min-w-0 w-full rounded-md border border-input bg-background px-3 text-sm" value={month} onChange={event=>setMonth(Number(event.target.value))}>{ETH_MONTHS.map((name,index)=><option key={name} value={index+1}>{name}</option>)}</select><Input aria-label={t.membershipLeadership.year} type="number" min={1} max={9999} value={yearText} onChange={event=>{const next=event.target.value;setYearText(next);if(/^\d{1,4}$/.test(next)&&Number(next)>0)onChange(`${Number(next)}-${String(month).padStart(2,'0')}`);}} /></div></Field>;
+}
 export function FinancePage({quick}:{quick?:Quick}={}){return <RequirePerm perm="finance.view">{!quick&&<DepartmentReportAction department="finance" />}<FinanceBody {...(quick?{quick}:{})}/></RequirePerm>;}
 function FinanceBody({quick}:{quick?:Quick}){
  const db=useDb();const record=useCan('finance.record'),verify=useCan('finance.verify'),correct=useCan('finance.correct'),review=useCan('finance.review_high');
- const [tab,setTab]=useState<Tab>('overview'),[query,setQuery]=useState(''),[account,setAccount]=useState(''),[status,setStatus]=useState(''),[kind,setKind]=useState(''),[category,setCategory]=useState(''),[start,setStart]=useState(''),[end,setEnd]=useState(''),[classId,setClassId]=useState('');
+ const [tab,setTab]=useUrlTab<Tab>(['overview','ledger','transfers','contributions','reconciliation','review'],'overview');
+ const [query,setQuery]=useState(''),[account,setAccount]=useState(''),[status,setStatus]=useState(''),[kind,setKind]=useState(''),[category,setCategory]=useState(''),[start,setStart]=useState(''),[end,setEnd]=useState(''),[classId,setClassId]=useState('');
  const et=isoToEth(todayIso());const [period,setPeriod]=useState(`${et.year}-${String(et.month).padStart(2,'0')}`);
  const [modal,setModal]=useState<{mode:Mode;id?:string}|null>(quick?{mode:quick.action as Mode}:null),[v,setV]=useState<Record<string,string>>(()=>quick?{date:todayIso(),accountId:db.accounts[0]?.id??'',amount:String(db.settings.monthlyContribution),effect:'1',method:'cash',accountType:'cash',categoryKind:'income'}:{}),[busy,setBusy]=useState(false);
  useQuickDone(quick,!!modal);
@@ -49,7 +60,8 @@ function FinanceBody({quick}:{quick?:Quick}){
  const payment=(id:string)=>db.contributions.find(c=>c.studentId===id&&c.period===period);
  const paymentStatus=(id:string)=>{const c=payment(id);if(!c)return f.unpaid;const t=c.transactionId?txById(c.transactionId):undefined;return t&&t.status!=='Verified'?f.statuses[t.status]:c.amount>=db.settings.monthlyContribution?f.paid:f.partial;};
  const totals={income:0,expense:0};for(const t of filtered){if(!countsTowardBalance(t))continue;const original=t.originalTransactionId?txById(t.originalTransactionId):t;if(original?.type==='Income')totals.income+=t.effect*t.amount;if(original?.type==='Expense')totals.expense-=t.effect*t.amount;}
- const trend=Array.from({length:12},(_,i)=>{const date=new Date();date.setDate(1);date.setMonth(date.getMonth()-11+i);const month=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;const n={month,income:0,expense:0};for(const t of filtered){if(!t.date.startsWith(month)||!countsTowardBalance(t))continue;const o=t.originalTransactionId?txById(t.originalTransactionId):t;if(o?.type==='Income')n.income+=t.effect*t.amount;if(o?.type==='Expense')n.expense-=t.effect*t.amount;}return n;});
+ const currentEthMonth=isoToEth(todayIso());
+ const trend=Array.from({length:12},(_,i)=>{const index=(currentEthMonth.year-1)*13+currentEthMonth.month-1-11+i;const year=Math.floor(index/13)+1,month=index%13+1,nextIndex=index+1,nextYear=Math.floor(nextIndex/13)+1,nextMonth=nextIndex%13+1;const from=ethToIso({year,month,day:1}),to=ethToIso({year:nextYear,month:nextMonth,day:1}),n={month:formatEthiopianMonth(`${year}-${String(month).padStart(2,'0')}`),income:0,expense:0};for(const t of filtered){if(t.date<from||t.date>=to||!countsTowardBalance(t))continue;const o=t.originalTransactionId?txById(t.originalTransactionId):t;if(o?.type==='Income')n.income+=t.effect*t.amount;if(o?.type==='Expense')n.expense-=t.effect*t.amount;}return n;});
  const result=(r:Result<unknown>)=>{if(!r.ok){toast.error(r.error);return false;}toast.success(f.saved);return true;};
  const online=()=>{if(typeof navigator!=='undefined'&&!navigator.onLine){toast.error(f.offline);return false;}return true;};
  const verifyOne=(id:string)=>{if(!verify||!online())return;result(useDb.getState().verifyTransaction(id));};
@@ -88,7 +100,7 @@ function FinanceBody({quick}:{quick?:Quick}){
  const txActions=(t:Transaction)=><div className="flex flex-wrap gap-1">{t.status==='Pending'&&verify&&<><Action onClick={()=>verifyOne(t.id)}>{f.verify}</Action><Action onClick={()=>open('reject',t.id)}>{f.reject}</Action></>}{t.status==='Verified'&&correct&&!['Reversal','Adjustment','TransferIn','TransferOut'].includes(t.type)&&<><Action onClick={()=>open('reverse',t.id)}>{f.reverse}</Action><Action onClick={()=>open('adjust',t.id)}>{f.adjust}</Action></>}</div>;
  const txRows=(txs:Transaction[])=>txs.map(t=>({id:t.id,brief:{0:t.ref,2:t.description},cells:[<div>{t.ref}<div className="text-xs text-muted-foreground">{f.types[t.type]}</div>{t.originalTransactionId&&<div>{f.original}: {txById(t.originalTransactionId)?.ref??t.originalTransactionId}</div>}{t.transferGroupId&&<div>{t.transferGroupId}</div>}</div>,<DateText iso={t.date}/>,<div>{t.description}{t.reason&&<p>{f.reason}: {t.reason}</p>}{t.rejectReason&&<p>{f.reason}: {t.rejectReason}</p>}{t.receiptNo&&<p>{f.receipt}: {t.receiptNo}</p>}{t.eventId&&<p>{db.events.find(e=>e.id===t.eventId)?.title}</p>}{t.projectId&&<p>{db.devProjects.find(p=>p.id===t.projectId)?.title}</p>}{t.receiptFile&&/^data:(image\/(png|jpeg|webp)|application\/pdf);base64,/.test(t.receiptFile)&&<a className="tap inline-flex min-h-11 items-center underline" href={t.receiptFile} download={`${t.ref}.${t.receiptFile.startsWith('data:application/pdf')?'pdf':'png'}`}>{f.viewReceipt}</a>}</div>,accountName(t.accountId),formatETB(t.effect*t.amount),<span className={`inline-block rounded-lg px-2 py-1 ${t.status==='Verified'?ACCENT.success.soft:t.status==='Rejected'?ACCENT.destructive.soft:ACCENT.gold.soft}`}>{f.statuses[t.status]}</span>,txActions(t)]}));
  const headers=[f.reference,f.date,f.descriptionLabel,f.account,f.amount,f.status,f.actions];
- const exportLedger=()=>csv(f.ledger,[...headers.slice(0,-1),f.category,f.method,f.reason,f.original],[...filtered.map(t=>[t.ref,t.date,t.description,accountName(t.accountId),t.effect*t.amount,f.statuses[t.status],db.financeCategories.find(c=>c.id===t.categoryId)?.name??'',f.methods[t.paymentMethod],t.reason??t.rejectReason??'',t.originalTransactionId??''])]);
+ const exportLedger=()=>csv(f.ledger,[...headers.slice(0,-1),f.category,f.method,f.reason,f.original],[...filtered.map(t=>[t.ref,formatEthDate(t.date),t.description,accountName(t.accountId),t.effect*t.amount,f.statuses[t.status],db.financeCategories.find(c=>c.id===t.categoryId)?.name??'',f.methods[t.paymentMethod],t.reason??t.rejectReason??'',t.originalTransactionId??''])]);
  const title=modal?({Income:f.income,Expense:f.expense,reverse:f.reverse,adjust:f.adjust,reject:f.reject,transfer:f.transfer,contribution:f.recordPayment,account:f.addAccount,category:f.addCategory}[modal.mode]):'';
  return <div className="min-w-0 space-y-4">{!quick&&<><PageHeader title={f.title} description={f.description} icon={Wallet} accent="teal" actions={record&&<><Action onClick={()=>open('Income')}>{f.income}</Action><Action onClick={()=>open('Expense')}>{f.expense}</Action></>}/>
  <TabPills tabs={['overview','ledger','transfers','contributions','reconciliation','review'] as const} value={tab} onChange={setTab} label={f.title} labels={f}/>{record&&<Fab label={f.income} onClick={()=>open('Income')}/>}
@@ -96,7 +108,7 @@ function FinanceBody({quick}:{quick?:Quick}){
  {tab==='overview'&&<><div className="grid gap-3 sm:grid-cols-3"><StatCard label={f.income} value={formatETB(totals.income)} icon={ArrowDownLeft} accent="success"/><StatCard label={f.expense} value={formatETB(totals.expense)} icon={ArrowUpRight} accent="orange"/><StatCard label={f.balance} value={formatETB(db.accounts.reduce((n,a)=>n+computeBalance(a,db.transactions),0))} icon={Wallet} accent="teal"/></div><Panel title={f.accounts} description={f.verifiedOnly} actions={record&&<><Action onClick={()=>open('account')}>{f.addAccount}</Action><Action onClick={()=>open('category')}>{f.addCategory}</Action></>}><Records headers={[f.account,f.type,f.opening,f.balance]} rows={db.accounts.map(a=>({id:a.id,cells:[a.name,a.type==='cash'?f.cash:f.bank,formatETB(a.openingBalance),formatETB(computeBalance(a,db.transactions))]}))}/></Panel><Panel title={f.trend}><div className="h-72 min-w-0" role="img" aria-label={f.trend}><ResponsiveContainer width="100%" height="100%"><AreaChart data={trend} margin={{left:0,right:8,top:8,bottom:0}}><CartesianGrid stroke="var(--border)"/><XAxis dataKey="month" tick={{fontSize:10}}/><YAxis width={55} tick={{fontSize:10}}/><Tooltip formatter={value=>formatETB(Number(value))}/><Legend/><Area name={f.income} dataKey="income" stroke="var(--success)" fill="var(--success)" fillOpacity={0.15}/><Area name={f.expense} dataKey="expense" stroke="var(--orange)" fill="var(--orange)" fillOpacity={0.15}/></AreaChart></ResponsiveContainer></div></Panel><Panel title={f.categories}><Records headers={[f.name,f.type]} rows={db.financeCategories.map(c=>({id:c.id,cells:[c.name,c.kind==='income'?f.income:f.expense]}))}/></Panel></>}
  {tab==='ledger'&&<Panel title={f.ledger} description={f.immutable} actions={<Action onClick={exportLedger}>{f.export}</Action>}><Records headers={headers} list={[1,0,4,5]} rows={txRows(filtered)}/></Panel>}
  {tab==='transfers'&&<Panel title={f.transfers} actions={record&&<Action onClick={()=>open('transfer')}>{f.transfer}</Action>}><Records headers={headers} list={[1,0,4,5]} rows={txRows(filtered.filter(t=>!!t.transferGroupId))}/></Panel>}
- {tab==='contributions'&&<Panel title={f.contributions} description={f.periodHint} actions={<Action onClick={()=>csv(f.contributions,[f.student,f.period,f.amount,f.status],students.map(s=>[s.fullName,period,payment(s.id)?.amount??0,paymentStatus(s.id)]))}>{f.export}</Action>}><div className="mb-4 grid gap-3 sm:grid-cols-3"><Text label={f.period} value={period} onChange={setPeriod}/><Pick label={f.class} value={classId} onChange={setClassId} options={db.classes} optional/><SearchInput value={query} onChange={setQuery}/></div><Records headers={[f.student,f.class,f.amount,f.status,f.actions]} rows={students.map(s=>({id:s.id,cells:[s.fullName,db.classes.find(c=>c.id===s.classId)?.name??'—',formatETB(payment(s.id)?.amount??0),paymentStatus(s.id),record&&!payment(s.id)?<Action onClick={()=>open('contribution',s.id)}>{f.recordPayment}</Action>:null]}))}/></Panel>}
+ {tab==='contributions'&&<Panel title={f.contributions} description={t.membershipLeadership.monthlyPeriodHelp} actions={<Action onClick={()=>csv(f.contributions,[f.student,f.period,f.amount,f.status],students.map(s=>[s.fullName,formatEthiopianMonth(period),payment(s.id)?.amount??0,paymentStatus(s.id)]))}>{f.export}</Action>}><div className="mb-4 grid gap-3 sm:grid-cols-3"><EthiopianPeriodField label={f.period} value={period} onChange={setPeriod}/><Pick label={f.class} value={classId} onChange={setClassId} options={db.classes} optional/><SearchInput value={query} onChange={setQuery}/></div><Records headers={[f.student,f.class,f.amount,f.status,f.actions]} rows={students.map(s=>({id:s.id,cells:[s.fullName,db.classes.find(c=>c.id===s.classId)?.name??'—',formatETB(payment(s.id)?.amount??0),paymentStatus(s.id),record&&!payment(s.id)?<Action onClick={()=>open('contribution',s.id)}>{f.recordPayment}</Action>:null]}))}/></Panel>}
  {tab==='reconciliation'&&<Panel title={f.reconciliation} actions={<Action onClick={()=>csv(f.reconciliation,[f.account,f.stored,f.computed,f.difference],reconcile(db.accounts,db.transactions).map(r=>[accountName(r.accountId),r.stored,r.computed,r.difference]))}>{f.export}</Action>}><Records headers={[f.account,f.stored,f.computed,f.difference,f.status]} list={[0,2,3,4]} rows={reconcile(db.accounts,db.transactions).map(r=>({id:r.accountId,cells:[accountName(r.accountId),formatETB(r.stored),formatETB(r.computed),formatETB(r.difference),r.balanced?f.balanced:f.mismatch]}))}/></Panel>}
  {tab==='review'&&<Panel title={f.review} description={`${f.reviewHint} ${f.threshold}: ${formatETB(db.settings.expenseThreshold)}`}><Records headers={[f.reference,f.descriptionLabel,f.amount,f.actions]} rows={db.transactions.filter(t=>isHighExpense(t,db.settings.expenseThreshold)).map(t=>({id:t.id,cells:[t.ref,t.description,formatETB(t.amount),db.settings.acknowledgedExpenseIds.includes(t.id)?f.acknowledged:review?<Action onClick={()=>{if(!review||!online())return;const s=useDb.getState();if(!s.settings.acknowledgedExpenseIds.includes(t.id))s.acknowledgeExpense(t.id);toast.success(f.saved);}}>{f.acknowledge}</Action>:f.statuses.Pending]}))}/></Panel>}
  </>}

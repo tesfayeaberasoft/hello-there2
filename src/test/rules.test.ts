@@ -3,7 +3,7 @@ import { availableQuantity, applyReturn, validateReturn } from "@/lib/rules/asse
 import { buildReversal, computeBalance, validateCorrection, isHighExpense } from "@/lib/rules/finance";
 import { findSessionConflict, summarize } from "@/lib/rules/attendance";
 import { can, ROLE_PERMISSIONS } from "@/lib/permissions";
-import { isoToEth, ethToIso } from "@/lib/ethiopian-calendar";
+import { daysInEthMonth, ethToIso, formatEthDate, formatEthiopianDateShort, formatEthiopianMonth, isoToEth, parseCalendarDateInput } from "@/lib/ethiopian-calendar";
 import { formatETB } from "@/lib/format";
 import type { Account, Asset, AssetIssue, AttendanceSession, Transaction } from "@/types/models";
 
@@ -110,6 +110,26 @@ describe("Ethiopian calendar and currency", () => {
   it("leap year 2019 has Pagume 6, so 2020 starts 12 Sep 2027", () => {
     expect(isoToEth("2027-09-11")).toEqual({ year: 2019, month: 13, day: 6 });
     expect(isoToEth("2027-09-12")).toEqual({ year: 2020, month: 1, day: 1 });
+  });
+  it("round-trips the first and last day of every month, including leap Pagume", () => {
+    for (let month = 1; month <= 13; month++) {
+      for (const day of [1, daysInEthMonth(2019, month)]) {
+        const ethiopian = { year: 2019, month, day };
+        expect(isoToEth(ethToIso(ethiopian))).toEqual(ethiopian);
+      }
+    }
+    expect(() => ethToIso({ year: 2018, month: 13, day: 6 })).toThrow(RangeError);
+  });
+  it("formats full and compact Amharic Ethiopian dates", () => {
+    const iso = ethToIso({ year: 2019, month: 3, day: 22 });
+    expect(formatEthDate(iso)).toBe("ኅዳር 22 ቀን 2019 ዓ.ም");
+    expect(formatEthiopianDateShort(iso)).toBe("22/03/2019 ዓ.ም");
+  });
+  it("formats Ethiopian month periods and parses Ethiopian date input to canonical ISO", () => {
+    expect(formatEthiopianMonth("2019-03")).toBe("ኅዳር 2019 ዓ.ም");
+    expect(parseCalendarDateInput("22/03/2019 ዓ.ም")).toBe("2026-12-01");
+    expect(parseCalendarDateInput("2026-09-11")).toBe("2026-09-11");
+    expect(parseCalendarDateInput("06/13/2018")).toBeNull();
   });
   it("formats Birr", () => {
     expect(formatETB(1500)).toBe("1,500.00 ብር");

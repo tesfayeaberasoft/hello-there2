@@ -1,7 +1,14 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "@/services/api";
 import { useAuth } from "@/stores/auth";
 import { useTenant } from "@/stores/tenant";
 import { useSyncQueue } from "@/lib/sync-queue";
+import { submitOrQueue } from "@/lib/sync-queue";
+import { useUi } from "@/stores/ui";
+import { useDb } from "@/stores/db";
+import { documentStorageKey } from "@/features/membership/services/studentDocumentStorage";
+import type { StudentDocument } from "@/features/membership/types/membership.types";
+import type { Student, User } from "@/types/models";
 import { resetTenantSession } from "@/lib/session-isolation";
 import {
   isTenantSwitch,
@@ -17,7 +24,10 @@ const base = { clientUuid: "c1", kind: "task_update" as const, label: "x", paylo
 beforeEach(() => {
   useSyncQueue.getState().reset();
   useAuth.getState().clear();
+  useUi.setState({ simulateOffline: false });
 });
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("tenant-aware queue metadata", () => {
   it("stamps tenant_id, school_slug, user_id and sync_status", () => {
@@ -49,6 +59,75 @@ describe("tenant-aware queue metadata", () => {
     const item = await useSyncQueue.getState().enqueue({ kind: "task_update", data: { id: "t1", status: "done" } as never }, "x");
     expect(item).toMatchObject({ tenant_id: "school-bontu", school_slug: "bontu", user_id: "u1", sync_status: "pending" });
     expect(item.clientUuid).toBeTruthy();
+  });
+
+  it("queues a write offline with tenant metadata and preserves a server conflict on replay", async () => {
+    useAuth.getState().setSession("u1", "tok", "bontu");
+    useUi.setState({ simulateOffline: true });
+    const queued = await submitOrQueue({ kind: "task_update", data: { id: "task-1", status: "Completed" } }, "task");
+    expect(queued).toMatchObject({ ok: true, queued: true });
+    const item = useSyncQueue.getState().items[0];
+    expect(item).toMatchObject({ tenant_id: "school-bontu", school_slug: "bontu", user_id: "u1", status: "pending" });
+
+    useUi.setState({ simulateOffline: false });
+    vi.spyOn(api.tasks, "updateStatus").mockResolvedValue({ ok: false, error: "conflict", status: 409, conflict: true });
+    await useSyncQueue.getState().syncNow();
+    expect(useSyncQueue.getState().items[0]).toMatchObject({ clientUuid: item?.clientUuid, status: "conflict", sync_status: "conflict" });
+  });
+
+  it("queues tenant-owned document uploads and marks their metadata conflicted on replay", async () => {
+    useAuth.getState().setSession("u1", "tok", "bontu");
+    const document: StudentDocument = {
+      id: "document-1",
+      tenant_id: "school-bontu",
+      studentId: "student-1",
+      title: "የልደት ማረጋገጫ",
+      documentType: "ማረጋገጫ",
+      notes: "",
+      fileName: "document.pdf",
+      mimeType: "application/pdf",
+      fileSize: 10,
+      storageKey: documentStorageKey("school-bontu", "document-1"),
+      uploadedAt: "2026-01-01T00:00:00.000Z",
+      uploadedBy: "u1",
+      status: "active",
+      syncStatus: "pending",
+    };
+    const actor: User = {
+      id: "u1", username: "manager", fullName: "ሰብሳቢ", email: "", phone: "",
+      role: "membership_head", active: true, failedLogins: 0, tenantId: "school-bontu",
+      schoolSlug: "bontu", createdAt: "2025-01-01",
+    };
+    const student: Student = {
+      id: "student-1", code: "ST-001", tenantId: "school-bontu", schoolSlug: "bontu",
+      fullName: "ተማሪ አንድ", christianName: "", gender: "M", birthDate: "2014-01-01",
+      phone: "", address: "", guardianName: "", guardianPhone: "", guardianRelation: "",
+      photoConsent: false, classId: "class-1", status: "active", joinDate: "2025-01-01",
+      notes: "", enrollments: [],
+    };
+    useDb.setState({
+      tenantId: "school-bontu",
+      tenantSlug: "bontu",
+      users: [actor],
+      students: [student],
+      studentDocuments: [],
+    });
+    useUi.setState({ simulateOffline: true });
+    const outcome = await submitOrQueue({ kind: "membership_document_upload", data: document }, "document");
+    expect(outcome).toMatchObject({ ok: true, queued: true });
+    const queued = useSyncQueue.getState().items[0];
+    expect(queued).toMatchObject({
+      tenant_id: "school-bontu",
+      school_slug: "bontu",
+      user_id: "u1",
+      payload: { kind: "membership_document_upload", data: { tenant_id: "school-bontu" } },
+    });
+
+    useUi.setState({ simulateOffline: false });
+    vi.spyOn(api.membership, "uploadDocument").mockResolvedValue({ ok: false, error: "conflict", status: 409, conflict: true });
+    await useSyncQueue.getState().syncNow();
+    expect(useSyncQueue.getState().items[0]).toMatchObject({ status: "conflict", sync_status: "conflict" });
+    expect(useDb.getState().studentDocuments[0]).toMatchObject({ tenant_id: "school-bontu", syncStatus: "conflict" });
   });
 });
 

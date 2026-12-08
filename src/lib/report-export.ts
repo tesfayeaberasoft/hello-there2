@@ -1,14 +1,19 @@
 import * as XLSX from 'xlsx';
 import type { ReportPayload } from './rules/reports';
+import { formatEthiopianDateValue } from './ethiopian-calendar';
 import { t } from '@/i18n';
+
+export function formatReportCell(value: string | number): string | number {
+  return typeof value === 'string' ? formatEthiopianDateValue(value) : value;
+}
 
 export function reportMetadata(p: ReportPayload): (string|number)[][] {
   const r=t.reports;
-  return [[r.school,p.school],[r.title,p.title],[r.period,p.period],[r.range,`${p.from} — ${p.to}`],[r.generated,p.generated],[r.filters,p.filters],[r.dateBasis,p.dateBasis],...p.summary.map(s=>[s.label,s.value])];
+  return [[r.school,p.school],[r.title,p.title],[r.period,p.period],[r.range,`${formatReportCell(p.from)} — ${formatReportCell(p.to)}`],[r.generated,formatReportCell(p.generated)],[r.filters,p.filters],[r.dateBasis,p.dateBasis],...p.summary.map(s=>[s.label,s.value])];
 }
 export function reportWorkbook(p: ReportPayload): XLSX.WorkBook {
   if (!p.rows.length) throw new Error(t.reports.empty);
-  const data=[...reportMetadata(p),[],p.headers,...p.rows];
+  const data=[...reportMetadata(p),[],p.headers,...p.rows.map(row=>row.map(formatReportCell))];
   const sheet=XLSX.utils.aoa_to_sheet(data);
   sheet['!cols']=p.headers.map((_,i)=>({wch:i===0?28:22}));
   sheet['!autofilter']={ref:XLSX.utils.encode_range({s:{r:reportMetadata(p).length+1,c:0},e:{r:data.length-1,c:p.headers.length-1}})};

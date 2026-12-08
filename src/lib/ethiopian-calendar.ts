@@ -23,7 +23,7 @@ export const ETH_MONTHS = [
   "ሰኔ",
   "ሐምሌ",
   "ነሐሴ",
-  "ጳጉሜ",
+  "ጳጉሜን",
 ] as const;
 
 export const ETH_WEEKDAYS = ["እሑድ", "ሰኞ", "ማክሰኞ", "ረቡዕ", "ሐሙስ", "ዓርብ", "ቅዳሜ"] as const;
@@ -48,8 +48,20 @@ export function isEthLeapYear(year: number): boolean {
 }
 
 export function daysInEthMonth(year: number, month: number): number {
+  if (!Number.isInteger(year) || year < 1 || !Number.isInteger(month) || month < 1 || month > 13) {
+    throw new RangeError("ልክ ያልሆነ የኢትዮጵያ ወር");
+  }
   if (month < 13) return 30;
   return isEthLeapYear(year) ? 6 : 5;
+}
+
+function daysInGregorianMonth(year: number, month: number): number {
+  if (!Number.isInteger(year) || year < 1 || !Number.isInteger(month) || month < 1 || month > 12) return 0;
+  if (month === 2) {
+    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    return leap ? 29 : 28;
+  }
+  return [4, 6, 9, 11].includes(month) ? 30 : 31;
 }
 
 function gregorianToJdn(y: number, m: number, d: number): number {
@@ -96,11 +108,14 @@ function jdnToEth(jdn: number): EthDate {
 }
 
 export function toEthiopian(y: number, m: number, d: number): EthDate {
+  if (!Number.isInteger(d) || d < 1 || d > daysInGregorianMonth(y, m)) {
+    throw new RangeError("ልክ ያልሆነ የጎርጎርዮሳዊ ቀን");
+  }
   return jdnToEth(gregorianToJdn(y, m, d));
 }
 
 export function toGregorian(year: number, month: number, day: number) {
-  if (month < 1 || month > 13 || day < 1 || day > daysInEthMonth(year, month)) {
+  if (!Number.isInteger(day) || day < 1 || day > daysInEthMonth(year, month)) {
     throw new RangeError("ልክ ያልሆነ የኢትዮጵያ ቀን");
   }
   return jdnToGregorian(ethToJdn(year, month, day));
@@ -108,8 +123,15 @@ export function toGregorian(year: number, month: number, day: number) {
 
 /** Parses "YYYY-MM-DD" (or an ISO datetime) without timezone drift. */
 export function parseIsoDate(iso: string): { year: number; month: number; day: number } {
-  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
-  return { year: y ?? 1970, month: m ?? 1, day: d ?? 1 };
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:$|T|\s)/.exec(iso);
+  if (!match) throw new RangeError("ልክ ያልሆነ የISO ቀን");
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (day < 1 || day > daysInGregorianMonth(year, month)) {
+    throw new RangeError("ልክ ያልሆነ የISO ቀን");
+  }
+  return { year, month, day };
 }
 
 export function isoToEth(iso: string): EthDate {
@@ -140,8 +162,51 @@ export function weekdayOf(iso: string): number {
 export function formatEthDate(iso: string, opts: { weekday?: boolean; short?: boolean } = {}): string {
   const e = isoToEth(iso);
   const month = ETH_MONTHS[e.month - 1] ?? "";
-  const base = opts.short ? `${month} ${e.day}` : `${month} ${e.day} ቀን ${e.year} ዓ.ም`;
+  const base = opts.short
+    ? `${String(e.day).padStart(2, "0")}/${String(e.month).padStart(2, "0")}/${e.year} ዓ.ም`
+    : `${month} ${e.day} ቀን ${e.year} ዓ.ም`;
   return opts.weekday ? `${ETH_WEEKDAYS[weekdayOf(iso)]}፣ ${base}` : base;
+}
+
+export function formatEthiopianDate(iso: string, opts: { weekday?: boolean; short?: boolean } = {}): string {
+  return formatEthDate(iso, opts);
+}
+
+export function formatEthiopianDateShort(iso: string): string {
+  return formatEthDate(iso, { short: true });
+}
+
+export function formatEthiopianMonth(period: string): string {
+  const match = /^(\d{1,4})-(\d{2})$/.exec(period);
+  if (!match) return "—";
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  if (year < 1 || month < 1 || month > 13) return "—";
+  return `${ETH_MONTHS[month - 1]} ${year} ዓ.ም`;
+}
+
+export function parseCalendarDateInput(value: string): string | null {
+  const input = value.trim();
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input);
+  if (isoMatch) {
+    const year = Number(isoMatch[1]);
+    const month = Number(isoMatch[2]);
+    const day = Number(isoMatch[3]);
+    return year >= 1 && day >= 1 && day <= daysInGregorianMonth(year, month) ? input : null;
+  }
+
+  const ethMatch = /^(\d{1,2})\/(\d{1,2})\/(\d{1,4})(?:\s*ዓ\.ም)?$/.exec(input);
+  if (!ethMatch) return null;
+  const day = Number(ethMatch[1]);
+  const month = Number(ethMatch[2]);
+  const year = Number(ethMatch[3]);
+  if (year < 1 || month < 1 || month > 13 || day < 1 || day > daysInEthMonth(year, month)) return null;
+  return ethToIso({ year, month, day });
+}
+
+export function formatEthiopianDateValue(value: string): string {
+  const match = /^(\d{4}-\d{2}-\d{2})(?:T.*)?$/.exec(value);
+  return match ? formatEthDate(match[1] ?? value) : value;
 }
 
 export function formatGregDate(iso: string, opts: { weekday?: boolean; short?: boolean } = {}): string {

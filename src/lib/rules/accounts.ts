@@ -1,8 +1,8 @@
 import { ORGANIZATIONAL_ROLES, isSchoolManager } from "./roles";
 import type { Role, User } from "@/types/models";
 
-/** Roles managed under Administration → Users. Students are managed from the Students page. */
-export const STAFF_ROLES: Role[] = ORGANIZATIONAL_ROLES.filter(r => r !== "student" && r !== "system_admin");
+/** Roles the Chairperson can assign under Administration → Users (students are managed on Students, teachers by Education Head). */
+export const STAFF_ROLES: Role[] = ORGANIZATIONAL_ROLES.filter(r => r !== "student" && r !== "system_admin" && r !== "teacher");
 
 export function staffUsers(users: User[]): User[] {
   return users.filter((u) => u.role !== "student" && u.role !== "system_admin");

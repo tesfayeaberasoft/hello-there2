@@ -15,6 +15,7 @@ import type { School } from "@/types/tenant";
 import { t } from "@/i18n";
 import { BrandingImageInput } from "@/components/tenant/BrandingImageInput";
 import { saveBrandingImage, removeBrandingImage } from "@/lib/branding-images";
+import { persistBrandingImages } from "@/lib/rules/branding";
 
 export const Route = createFileRoute("/system-admin/_console/schools")({
   head: () => ({
@@ -152,22 +153,21 @@ function SchoolForm({ school, onClose }: { school?: School | undefined; onClose:
     if (Object.keys(e).length) return;
     const data = { ...v, schoolName: v.schoolName.trim(), slug: v.slug.trim(), location: v.location.trim(), phone: v.phone.trim(), email: v.email.trim() };
     setSaving(true); setSaveError("");
-    const saved: typeof images = { ...images };
+    const { saved, failed } = await persistBrandingImages(images, (kind, value) => saveBrandingImage(schoolId, kind, value));
     try {
-      saved.logo_url = await saveBrandingImage(schoolId, "logo_url", images.logo_url);
-      saved.login_bg_url = await saveBrandingImage(schoolId, "login_bg_url", images.login_bg_url);
       if (school) { updateSchool(school.id, { ...data, ...saved }); toast.success(s.schoolSaved); }
       else { registerSchool({ ...data, ...saved, id: schoolId, status: "active" }); toast.success(s.schoolRegistered); }
+      if (failed.length) toast.warning(t.tenant.brandingFallbackWarning);
       for (const kind of ["logo_url", "login_bg_url"] as const) {
         const previous = school?.[kind];
-        if (previous && previous !== saved[kind]) void removeBrandingImage(schoolId, kind, previous).catch(() => {});
+        if (previous && previous !== saved[kind] && !failed.includes(kind)) void removeBrandingImage(schoolId, kind, previous).catch(() => {});
       }
       onClose();
     } catch {
       for (const kind of ["logo_url", "login_bg_url"] as const) {
-        if (saved[kind] !== images[kind]) void removeBrandingImage(schoolId, kind, saved[kind]).catch(() => {});
+        if (saved[kind] && saved[kind] !== images[kind]) void removeBrandingImage(schoolId, kind, saved[kind]).catch(() => {});
       }
-      setSaveError(t.tenant.brandingSaveFailed);
+      setSaveError(t.tenant.schoolSaveFailed);
     } finally { setSaving(false); }
   };
 

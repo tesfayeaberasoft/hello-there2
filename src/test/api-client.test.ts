@@ -22,6 +22,22 @@ describe("Sanctum apiClient & sync queue flush", () => {
     expect(tenantPath("bontu", "/students")).toBe("/tenants/bontu/students");
   });
 
+  it("ignores a previous school's delayed 401 without signing the new session out", async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://127.0.0.1:8000/api');
+    let finish: ((response: Response) => void) | undefined;
+    vi.spyOn(globalThis, 'fetch').mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    const expired = vi.fn();
+    const off = onAuthExpired(expired);
+    const pending = apiRequest('/v1/students');
+    useAuth.getState().setSession('u-2', 'new-token', 'woliso');
+    if (!finish) throw new Error('Request did not start');
+    finish(new Response('{}', { status: 401 }));
+    expect(await pending).toMatchObject({ ok: false, status: 403 });
+    expect(expired).not.toHaveBeenCalled();
+    expect(useAuth.getState().userId).toBe('u-2');
+    off();
+  });
+
   it("sends Accept, Bearer token, X-Tenant-Slug and handles 401/403/network errors in Amharic", async () => {
     vi.stubEnv("VITE_API_BASE_URL", "http://127.0.0.1:8000/api");
     const fetchMock = vi.spyOn(globalThis, "fetch");

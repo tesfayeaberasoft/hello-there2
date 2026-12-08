@@ -7,7 +7,8 @@ const u = (id: string, role: User["role"], active = true): User => ({ id, userna
 describe("user management excludes students", () => {
   it("staff role list has no student role", () => {
     expect(STAFF_ROLES).not.toContain("student");
-    expect(STAFF_ROLES).toHaveLength(11);
+    expect(STAFF_ROLES).not.toContain("teacher");
+    expect(STAFF_ROLES).toHaveLength(10);
   });
   it("student accounts are filtered out of the users list", () => {
     expect(staffUsers([u("a", "manager"), u("b", "student"), u("c", "teacher")]).map((x) => x.id)).toEqual(["a", "c"]);

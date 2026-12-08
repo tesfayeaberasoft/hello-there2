@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import * as XLSX from "xlsx";
 import { buildReport, reportDepartments, reportWindow, REPORT_KINDS, type ReportData, type ReportFilter } from "@/lib/rules/reports";
-import { reportWorkbook, triggerReportPrint } from "@/lib/report-export";
+import { formatReportCell, reportBlob, reportWorkbook, triggerReportPrint } from "@/lib/report-export";
+import { csvText, parseCsv } from "@/lib/export";
 import { workspaceAllows } from "@/lib/rules/phase3";
 import type { User } from "@/types/models";
 
@@ -78,12 +79,29 @@ describe("Phase 4 class, level and status filters", () => {
 });
 
 describe("Phase 4 exports", () => {
+  it("formats report metadata and date cells in the Ethiopian calendar", () => {
+    const report = run()!;
+    const sheet = reportWorkbook(report).Sheets[reportWorkbook(report).SheetNames[0]!]!;
+    const rows = XLSX.utils.sheet_to_json<(string | number)[]>(sheet, { header: 1 });
+    const values = rows.flat().filter((value): value is string => typeof value === "string");
+    expect(values.some((value) => /^\d{4}-\d{2}-\d{2}/.test(value))).toBe(false);
+    expect(values.some((value) => value.endsWith("ዓ.ም"))).toBe(true);
+    expect(formatReportCell("2026-09-11T12:00:00Z")).toBe("መስከረም 1 ቀን 2019 ዓ.ም");
+  });
   it("Excel workbook holds metadata, headers and every row", () => {
     const r = run()!;
     const sheet = reportWorkbook(r).Sheets[reportWorkbook(r).SheetNames[0]!]!;
     const aoa = XLSX.utils.sheet_to_json<(string | number)[]>(sheet, { header: 1 });
     expect(aoa.some((row) => row[1] === r.school)).toBe(true);
     expect(aoa.filter((row) => String(row[0]).startsWith("S")).length).toBe(4);
+  });
+  it("keeps Amharic headers and all report rows in UTF-8 CSV and XLSX downloads", () => {
+    const report = run()!;
+    const csvRows = parseCsv(csvText(report.headers, report.rows));
+    expect(csvRows[0]).toEqual(report.headers);
+    expect(csvRows).toHaveLength(report.rows.length + 1);
+    expect(csvRows[1]?.[1]).toContain("ተማሪ");
+    expect(reportBlob(report).type).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   });
   it("empty reports cannot export to Excel or PDF", () => {
     const empty = run({ period: "monthly", segment: 3 })!;

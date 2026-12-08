@@ -33,10 +33,12 @@ export const Route = createFileRoute("/_authenticated/profile")({
   component: ProfilePage,
 });
 
+import { useStudentTimetable, TimetableList } from "@/components/students/StudentTimetable";
 
 export function ProfilePage() {
   const user = useCurrentUser(); const db = useDb();
   const signOut = useAskLogout();
+  const timetable = useStudentTimetable(user?.role === 'student' ? user.studentId : undefined);
   if (!user) return null;
   const student = user.studentId ? db.students.find(s => s.id === user.studentId) : undefined;
   const classes = db.classes.filter(c => student ? c.id === student.classId : c.teacherIds.includes(user.id) || user.classIds?.includes(c.id));
@@ -45,6 +47,7 @@ export function ProfilePage() {
     <ProfilePhoto user={user}/>
     <Panel title={w.identity}><dl className="grid gap-4 sm:grid-cols-2">{[[t.labels.fullName,user.fullName],[t.roles[user.role],user.username],[t.labels.email,user.email],[t.labels.phone,user.phone],[w.department,db.departments.find(d=>d.id===user.departmentId)?.name ?? w.none]].map(([label,value],i)=><div key={i} className="min-w-0"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="break-words font-medium">{value || w.none}</dd></div>)}</dl></Panel>
     {user.role === 'student' && !student && <EmptyState title={t.dashboard.noStudent}/>}
+    {student && <Panel title={t.dashboard.timetable.title} description={t.dashboard.timetable.hint}><TimetableList rows={timetable}/></Panel>}
     {student && <Panel title={w.contact}><dl className="space-y-3">{[[w.address,student.address],[w.guardian,student.guardianName],[t.labels.phone,student.guardianPhone]].map(([k,v])=><div key={k}><dt className="text-sm text-muted-foreground">{k}</dt><dd className="break-words">{v || w.none}</dd></div>)}</dl></Panel>}
     <Panel title={w.classInfo}>{classes.length ? classes.map(c=><article key={c.id} className="border-b py-3 last:border-0"><h3 className="font-semibold">{c.name}</h3><p className="text-sm text-muted-foreground break-words">{c.room} · {c.schedule}</p></article>) : <EmptyState/>}</Panel>
   </div></RequirePerm>;

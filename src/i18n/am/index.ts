@@ -14,6 +14,9 @@ import { admin } from "./admin";
 import { domain } from "./domain";
 import { tenant } from "./tenant";
 import { systemAdmin } from "./tenant";
+import { membershipLeadership } from "./membership-leadership";
+import { studentLeadership } from "./student-leadership";
+import { history } from "./history";
 
 export const am = {
   reports,
@@ -22,7 +25,7 @@ export const am = {
   phase2,
   phase3,
   dashboard,
-  students,
+  students: { ...students, archived: "በማህደር የተቀመጠ", withdrawn: "የወጣ" },
   attendance,
   finance,
   assets,
@@ -32,4 +35,7 @@ export const am = {
   domain,
   tenant,
   systemAdmin,
+  membershipLeadership,
+  studentLeadership,
+  history,
 };

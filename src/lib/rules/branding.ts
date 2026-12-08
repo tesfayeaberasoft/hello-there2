@@ -18,3 +18,22 @@ export function ownsBrandingImage(reference: string, schoolId: string, kind: Bra
 export function isDisplayImage(value: string): boolean {
   return /^https:\/\//i.test(value) || /^data:image\/(webp|jpeg|png);base64,/i.test(value);
 }
+/**
+ * Persists optional branding images without ever blocking school registration:
+ * empty/missing values are skipped, and a failed image store (quota, private mode)
+ * drops only that image and reports it so the caller can warn instead of failing.
+ */
+export async function persistBrandingImages<K extends string>(
+  images: Record<K, string>,
+  save: (kind: K, value: string) => Promise<string>,
+): Promise<{ saved: Record<K, string>; failed: K[] }> {
+  const saved = { ...images };
+  const failed: K[] = [];
+  for (const kind of Object.keys(images) as K[]) {
+    const value = images[kind];
+    if (!value) { saved[kind] = ""; continue; }
+    try { saved[kind] = await save(kind, value); }
+    catch { saved[kind] = ""; failed.push(kind); }
+  }
+  return { saved, failed };
+}

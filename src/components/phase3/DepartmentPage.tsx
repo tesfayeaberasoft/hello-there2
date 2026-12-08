@@ -230,21 +230,23 @@ export function DepartmentPage({ module, quick }: { module: Phase3Module; quick?
       <div className="min-w-0 space-y-5 pb-24 md:pb-6">
         {!quick && (
           <>
-            <DepartmentReportAction department={module} />
             {tab !== "home" && <BackToDashboard to={`/${module}`} />}
             <PageHeader
               title={tab === "home" ? p[module] : (sectionLabels[tab] ?? p[module])}
               icon={departmentIcons[module]}
               actions={
-                manage && tab !== "home" ? (
-                  <Button
-                    className="hidden min-h-11 md:inline-flex"
-                    onClick={() => make(primaryKind, tab === "completed")}
-                  >
-                    <Plus className="h-4 w-4" />
-                    {actionLabel}
-                  </Button>
-                ) : undefined
+                <>
+                  <DepartmentReportAction department={module} />
+                  {manage && tab !== "home" && (
+                    <Button
+                      className="hidden min-h-11 md:inline-flex"
+                      onClick={() => make(primaryKind, tab === "completed")}
+                    >
+                      <Plus className="h-4 w-4" />
+                      {actionLabel}
+                    </Button>
+                  )}
+                </>
               }
             />
             {tab === "home" ? (
@@ -323,51 +325,53 @@ export function DepartmentPage({ module, quick }: { module: Phase3Module; quick?
                 <SectionLinks to={`/${module}`} items={sections[module].map(section => ({ tab: section, label: sectionLabels[section] ?? p[module], icon: departmentIcons[module] }))} />
               </>
             ) : (
-              <div className="flex min-w-0 flex-wrap items-center gap-3">
-                <div className="min-w-0 flex-1">
+              <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(28rem,auto)] xl:items-end">
+                <div className="min-w-0">
                   <SearchInput value={query} onChange={setQuery} />
                 </div>
-                <FilterBar summary={(category ? 1 : 0) + (status ? 1 : 0) || undefined}>
-                  <Field label={p.category}>
-                    <select
-                      aria-label={p.category}
-                      className={selectClass}
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                    >
-                      <option value="">{p.all}</option>
-                      {[
-                        ...new Set(
-                          all
-                            .filter((r) => r.kind === primaryKind)
-                            .map((r) => r.category)
-                            .filter(Boolean),
-                        ),
-                      ].map((c) => (
-                        <option key={c} value={c}>
-                          {p.artsTypes[c as keyof typeof p.artsTypes] ??
-                            p.documentTypes[c as keyof typeof p.documentTypes] ??
-                            c}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label={p.status}>
-                    <select
-                      aria-label={p.status}
-                      className={selectClass}
-                      value={status}
-                      onChange={(e) => setStatus(e.target.value)}
-                    >
-                      <option value="">{p.all}</option>
-                      {Object.entries(p.statuses).map(([id, label]) => (
-                        <option key={id} value={id}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                </FilterBar>
+                <div className="min-w-0">
+                  <FilterBar summary={(category ? 1 : 0) + (status ? 1 : 0) || undefined}>
+                    <Field label={p.category}>
+                      <select
+                        aria-label={p.category}
+                        className={selectClass}
+                        value={category}
+                        onChange={(e) => setCategory(e.target.value)}
+                      >
+                        <option value="">{p.all}</option>
+                        {[
+                          ...new Set(
+                            all
+                              .filter((r) => r.kind === primaryKind)
+                              .map((r) => r.category)
+                              .filter(Boolean),
+                          ),
+                        ].map((c) => (
+                          <option key={c} value={c}>
+                            {p.artsTypes[c as keyof typeof p.artsTypes] ??
+                              p.documentTypes[c as keyof typeof p.documentTypes] ??
+                              c}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label={p.status}>
+                      <select
+                        aria-label={p.status}
+                        className={selectClass}
+                        value={status}
+                        onChange={(e) => setStatus(e.target.value)}
+                      >
+                        <option value="">{p.all}</option>
+                        {Object.entries(p.statuses).map(([id, label]) => (
+                          <option key={id} value={id}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                  </FilterBar>
+                </div>
               </div>
             )}
           </>

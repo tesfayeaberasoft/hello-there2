@@ -8,10 +8,12 @@ import { LevelPick } from "@/components/common/LevelPick";
 import { Button } from "@/components/ui/button";
 import { Editor, Pick, Records, Text } from "@/components/finance/ModuleUi";
 import { cleanLevel } from "@/lib/rules/classes";
-import { findScheduleConflict, type ScheduleError } from "@/lib/rules/education";
+import { canAssignTeachers, findScheduleConflict, type ScheduleError } from "@/lib/rules/education";
 import { submitOrQueue } from "@/lib/sync-queue";
 import { t } from "@/i18n";
 import type { LessonSchedule, Weekday } from "@/types/models";
+
+import { useCurrentUser } from "@/hooks/use-session";
 
 const e = t.phase2.education;
 const a = t.admin;
@@ -21,6 +23,7 @@ type LessonDraft = { id?: string; classId: string; level_id?: string | undefined
 /** School-owned day/time slots shared by teacher schedules and attendance recording. */
 export function ScheduleSettings() {
   const db = useDb();
+  const manage = canAssignTeachers(useCurrentUser()?.role);
   const activeYear = db.academicYears.find((year) => year.status === "active") ?? db.academicYears[0];
   const classes = db.classes.filter((schoolClass) => schoolClass.academicYearId === activeYear?.id);
   const [draft, setDraft] = useState<LessonDraft | null>(null);
@@ -69,14 +72,14 @@ export function ScheduleSettings() {
     } catch { toast.error(t.students.failed); } finally { setBusy(false); }
   };
 
-  return <Panel title={a.dynamicSchedules} actions={<Button className="tap" onClick={openNew} disabled={!activeYear || !classes.length}><Plus className="h-4 w-4" />{e.addLesson}</Button>}>
+  return <Panel title={a.dynamicSchedules} actions={manage ? <Button className="tap" onClick={openNew} disabled={!activeYear || !classes.length}><Plus className="h-4 w-4" />{e.addLesson}</Button> : undefined}>
     <p className="mb-4 flex items-start gap-2 text-sm text-muted-foreground"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0" />{a.dynamicSchedulesHint}</p>
     <Records headers={[e.dayTime, e.classLevel, e.subject, e.teacher]} emptyTitle={e.noLessons} rows={lessons.map((lesson) => ({
       id: lesson.id,
-      onOpen: () => setDraft({ id: lesson.id, classId: lesson.classId, ...(lesson.level_id ? { level_id: lesson.level_id } : {}), teacherId: lesson.teacherId, subject: lesson.subject, day: lesson.day, start: lesson.start, end: lesson.end, room: lesson.room }),
+      ...(manage ? { onOpen: () => setDraft({ id: lesson.id, classId: lesson.classId, ...(lesson.level_id ? { level_id: lesson.level_id } : {}), teacherId: lesson.teacherId, subject: lesson.subject, day: lesson.day, start: lesson.start, end: lesson.end, room: lesson.room }) } : {}),
       cells: [`${e.days[lesson.day]} · ${lesson.start}–${lesson.end}`, className(lesson.classId, lesson.level_id), lesson.subject, teacherName(lesson.teacherId)],
     }))} />
-    {draft && <Editor title={draft.id ? e.editLesson : e.addLesson} close={() => { if (!busy) setDraft(null); }} submit={save} busy={busy}>
+    {draft && manage && <Editor title={draft.id ? e.editLesson : e.addLesson} close={() => { if (!busy) setDraft(null); }} submit={save} busy={busy}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Pick label={e.class} value={draft.classId} onChange={(classId) => setDraft({ ...draft, classId, level_id: undefined })} options={classes} />
         <LevelPick classes={db.classes} classId={draft.classId} value={draft.level_id} onChange={(level_id) => setDraft({ ...draft, level_id })} />
@@ -88,7 +91,7 @@ export function ScheduleSettings() {
         <Text label={e.end} type="time" value={draft.end} onChange={(end) => setDraft({ ...draft, end })} required />
       </div>
       {clash && <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{e.errors[clash.error]}</p>}
-      {draft.id && <Button type="button" variant="outline" className="tap min-h-11 w-full text-destructive" disabled={busy} onClick={() => void remove(draft.id!)}><Trash2 className="h-4 w-4" />{e.removeLesson}</Button>}
+      {draft.id && <Button type="button" variant="outline" className="tap min-h-11 w-full text-destructive" disabled={busy} onClick={() => { if (draft.id) void remove(draft.id); }}><Trash2 className="h-4 w-4" />{e.removeLesson}</Button>}
     </Editor>}
   </Panel>;
 }

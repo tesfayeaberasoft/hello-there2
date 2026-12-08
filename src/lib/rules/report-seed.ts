@@ -33,7 +33,7 @@ export function completeReportSamples(data: DbData, tenantId: string, slug: stri
 export function restoreReportSamples(current: DbData, samples: DbData, slug: string): Partial<DbData> {
   if (!isDemoTenant(slug)) return {};
   const patch: Partial<DbData> = {};
-  const keys = ['students', 'attendanceSessions', 'academicYears', 'classes', 'teachers', 'assessments', 'accounts', 'transactions', 'assets', 'assetIssues', 'assetMaintenance'] as const;
+  const keys = ['students', 'attendanceSessions', 'academicYears', 'classes', 'teachers', 'assessments', 'accounts', 'transactions', 'assets', 'assetIssues', 'assetMaintenance', 'devProjects', 'progressReports'] as const;
   for (const key of keys) {
     if (current[key].length === 0) Object.assign(patch, { [key]: samples[key] });
   }

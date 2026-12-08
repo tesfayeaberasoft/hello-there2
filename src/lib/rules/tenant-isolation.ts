@@ -54,7 +54,11 @@ export function withStatus(item: SyncItem, patch: Partial<SyncItem>): SyncItem {
 }
 
 export function itemsForScope(items: SyncItem[], scope: SyncScope): SyncItem[] {
-  return items.filter((i) => i.tenant_id === scope.tenantId && i.user_id === scope.userId);
+  return items.filter((i) => i.tenant_id === scope.tenantId && i.school_slug === scope.schoolSlug && i.user_id === scope.userId);
+}
+
+export function sameSyncScope(a: SyncScope, b: SyncScope): boolean {
+  return a.tenantId === b.tenantId && a.schoolSlug === b.schoolSlug && a.userId === b.userId;
 }
 
 /** True when the URL moves to a different school than the one the session belongs to. */

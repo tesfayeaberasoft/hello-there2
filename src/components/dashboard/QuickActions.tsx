@@ -9,7 +9,6 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { StudentsPage } from "@/components/students/StudentsPage";
-import { AdminPage } from "@/components/admin/AdminPage";
 import { EventsPage } from "@/components/events/EventsPage";
 import { AnnouncementsPage } from "@/components/announcements/AnnouncementsPage";
 import { TasksPage } from "@/components/tasks/TasksPage";
@@ -33,7 +32,6 @@ export function QuickHost({ action, title, onDone, onSwitch }: { action: string;
   const base = action.split(":")[0];
   switch (base) {
     case "student": return <StudentsPage quick={quick} />;
-    case "user": return <AdminPage quick={quick} />;
     case "event": return <EventsPage quick={quick} />;
     case "announcement": return <AnnouncementsPage quick={quick} />;
     case "task": return <TasksPage quick={quick} />;

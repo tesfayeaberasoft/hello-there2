@@ -27,9 +27,9 @@ describe("tenant header branding", () => {
 });
 
 describe("tenant-scoped records", () => {
-  it("a newly registered school starts clean with 3 classes and only its manager", () => {
+  it("a newly registered school starts clean with no default classes and only its manager", () => {
     const d = tenantSeedData(fresh, manager);
-    expect(d.classes).toHaveLength(3);
+    expect(d.classes).toHaveLength(0);
     expect(d.users.map((u) => u.id)).toEqual(["mgr-1"]);
     expect(d.students).toHaveLength(0);
     expect(d.transactions).toHaveLength(0);

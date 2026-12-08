@@ -34,11 +34,11 @@ export function findAssignedManager<M extends { id: string; schoolId: string; us
   );
 }
 
-/** A record belongs to the tenant when either its id or its slug matches (or it is unscoped). */
+/** Every provided tenant identifier must match; legacy unscoped rows remain in their own dataset. */
 export function inTenant(rec: { tenantId?: string | undefined; schoolSlug?: string | undefined }, tenant: LoginTenant | null): boolean {
   if (!tenant) return true;
   if (!rec.tenantId && !rec.schoolSlug) return true;
-  return rec.tenantId === tenant.id || rec.schoolSlug === tenant.slug;
+  return (!rec.tenantId || rec.tenantId === tenant.id) && (!rec.schoolSlug || rec.schoolSlug === tenant.slug);
 }
 
 /**
@@ -65,6 +65,7 @@ export function checkTenantLogin(args: {
     (st) => inTenant(st, args.tenant) && (!!st.username && normalizeLoginName(st.username) === key || (user?.studentId === st.id)),
   );
   if (user) {
+    if (user.credentialsPending) return { ok: false, reason: "inactive" };
     const expected = user.password ?? student?.password ?? args.fallbackPassword;
     if (user.failedLogins >= args.maxFailed) return { ok: false, reason: "locked" };
     if (args.password.trim() !== expected.trim()) return { ok: false, reason: "invalid" };

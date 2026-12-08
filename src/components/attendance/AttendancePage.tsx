@@ -19,7 +19,7 @@ import { selectClass } from "@/components/finance/ModuleUi";
 import { rowOpen } from "@/components/common/clickable";
 import type { AttendanceRecord, AttendanceSession, AttendanceSource, AttendanceStatus } from "@/types/models";
 import { t } from "@/i18n";
-import { todayIso } from "@/lib/ethiopian-calendar";
+import { formatEthDate, todayIso } from "@/lib/ethiopian-calendar";
 import { attendanceForRole, attendanceRoster, attendanceScheduleOptions, attendanceSessionName, attendanceSource, findSessionConflict, studentSummary, summarize } from "@/lib/rules/attendance";
 import { submitOrQueue, useSyncQueue } from "@/lib/sync-queue";
 
@@ -67,7 +67,7 @@ export function AttendancePage({ quick }: { quick?: Quick } = {}) {
     for (const st of roster) { const status = marks[st.id]; if (!status) return; records.push({ studentId: st.id, status, source }); }
     setBusy(true);
     try {
-      const result = await submitOrQueue({ kind: "attendance", data: { ...key, records } }, `${a.title} — ${groupName(group)} — ${date}`);
+      const result = await submitOrQueue({ kind: "attendance", data: { ...key, records } }, `${a.title} — ${groupName(group)} — ${formatEthDate(date)}`);
       if (!result.ok) { toast.error(result.conflict ? a.conflict : result.error); return; }
       toast.success(result.queued ? a.queued : a.success); setMarks({}); setScheduleId(""); setRecording(false);
     } catch { toast.error(a.failed); } finally { setBusy(false); }

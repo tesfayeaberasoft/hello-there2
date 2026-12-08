@@ -25,4 +25,21 @@ describe("App routing", () => {
     expect(management).toBe("/$schoolSlug/_authed/mezmur");
     expect(library).not.toBe(management);
   });
+
+  it("registers the Chairperson-only leadership workspace as a separate route", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes("/baja/leadership").at(-1)?.routeId).toBe("/$schoolSlug/_authed/leadership");
+  });
+
+  it.each(["students", "education", "leadership", "departments"])("matches the %s historical category on tenant and legacy URLs", (category) => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes(`/baja/history/${category}`).at(-1)?.routeId).toBe(`/$schoolSlug/_authed/history/${category}`);
+    expect(router.matchRoutes(`/history/${category}`).at(-1)?.routeId).toBe(`/_authenticated/history/${category}`);
+  });
+
+  it("matches dashboard index routes separately from their history layouts", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes("/baja/history").at(-1)?.routeId).toBe("/$schoolSlug/_authed/history/");
+    expect(router.matchRoutes("/history").at(-1)?.routeId).toBe("/_authenticated/history/");
+  });
 });

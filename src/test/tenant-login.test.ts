@@ -16,6 +16,14 @@ beforeEach(() => {
   useDb.getState().activateTenant(null);
 });
 
+function firstClass(): string {
+  if (!useDb.getState().classes.length) {
+    const year = useDb.getState().academicYears.find((y) => y.status === "active") ?? useDb.getState().academicYears[0];
+    useDb.getState().addClass({ name: "ቀዳማይ", level: "", academicYearId: year?.id ?? "", teacherIds: [], room: "", schedule: "", color: "brand" });
+  }
+  return useDb.getState().classes[0]!.id;
+}
+
 describe("/:schoolSlug/login", () => {
   it("signs in the assigned School Manager (የሰንበት ትምህርት ቤቱ ሰብሳቢ) with trimmed, case-insensitive username", async () => {
     const school = useTenant.getState().registerSchool({ schoolName: "ሀዋሳ", slug: "hawassa-login", location: "ሀዋሳ", phone: "+251911000001", email: "", status: "active" });
@@ -28,7 +36,7 @@ describe("/:schoolSlug/login", () => {
   it("signs in a newly registered student with their username and initial password", async () => {
     const school = useTenant.getState().registerSchool({ schoolName: "ጎንደር", slug: "gondar-login", location: "ጎንደር", phone: "+251911000002", email: "", status: "active" });
     useDb.getState().activateTenant(school);
-    const classId = useDb.getState().classes[0]!.id;
+    const classId = firstClass();
     const reg = useDb.getState().registerStudent({ ...newStudent(), fullName: "ሳሙኤል ታደሰ", gender: "M", birthDate: "2012-01-01", classId, username: "samuel" });
     expect(reg.ok).toBe(true);
     if (!reg.ok) return;
@@ -42,10 +50,39 @@ describe("/:schoolSlug/login", () => {
     if (res.ok) expect(res.data.user.studentId).toBe(reg.value.id);
   });
 
+  it("keeps membership registration separate from optional account creation and records the active enrollment", () => {
+    const school = useTenant.getState().registerSchool({ schoolName: "ሐረር", slug: "harar-membership", location: "ሐረር", phone: "+251911000005", email: "", status: "active" });
+    useDb.getState().activateTenant(school);
+    const classId = firstClass();
+    const reg = useDb.getState().registerStudent({
+      ...newStudent(),
+      firstName: "ሐና",
+      lastName: "ገብረ",
+      gender: "F",
+      birthDate: "2013-04-02",
+      classId,
+    }, { withAccount: false });
+    expect(reg.ok).toBe(true);
+    if (!reg.ok) return;
+    expect(reg.value.fullName).toBe("ሐና ገብረ");
+    expect(reg.value.personId).toBeTruthy();
+    expect(useDb.getState().users.some((user) => user.studentId === reg.value.id)).toBe(false);
+    expect(useDb.getState().membershipEnrollments).toContainEqual(expect.objectContaining({
+      studentId: reg.value.id,
+      tenant_id: school.id,
+      classId,
+      status: "active",
+    }));
+
+    const login = useDb.getState().createStudentLogin(reg.value.id);
+    expect(login.ok).toBe(true);
+    expect(useDb.getState().users.some((user) => user.studentId === reg.value.id)).toBe(true);
+  });
+
   it("reports a suspended student as inactive, not as a wrong password", async () => {
     const school = useTenant.getState().registerSchool({ schoolName: "ደሴ", slug: "dessie-login", location: "ደሴ", phone: "+251911000003", email: "", status: "active" });
     useDb.getState().activateTenant(school);
-    const classId = useDb.getState().classes[0]!.id;
+    const classId = firstClass();
     const reg = useDb.getState().registerStudent({ ...newStudent(), fullName: "ማርታ", gender: "F", birthDate: "2012-01-01", classId, username: "marta" });
     if (!reg.ok) throw new Error("register failed");
     useDb.getState().setStudentActive(reg.value.id, false);
@@ -70,7 +107,7 @@ describe("password and status sync", () => {
     expect(staff.ok).toBe(true);
     expect((await api.auth.login({ username: "teacher1", password: DEMO_PASSWORD, schoolSlug: school.slug })).ok).toBe(false);
 
-    const classId = useDb.getState().classes[0]!.id;
+    const classId = firstClass();
     const reg = useDb.getState().registerStudent({ ...newStudent(), fullName: "ዮናስ", gender: "M", birthDate: "2012-01-01", classId, username: "yonas" });
     if (!reg.ok) throw new Error("register failed");
     useDb.getState().updateStudent(reg.value.id, { status: "inactive" });

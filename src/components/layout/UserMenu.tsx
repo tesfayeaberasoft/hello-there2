@@ -5,7 +5,7 @@ import { useTenantContext } from "@/context/tenant";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
-import { CalendarDays, LogOut, RotateCcw, User as UserIcon, Users } from "lucide-react";
+import { LogOut, RotateCcw, User as UserIcon, Users } from "lucide-react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import {
@@ -34,7 +34,6 @@ import { useAuth } from "@/stores/auth";
 import { useDb } from "@/stores/db";
 import { usePlatform } from "@/stores/platform";
 import { useTenant } from "@/stores/tenant";
-import { useUi } from "@/stores/ui";
 import { uuid } from "@/lib/format";
 import { t } from "@/i18n";
 
@@ -95,8 +94,6 @@ export function UserMenu() {
   const users = useDb((s) => s.users);
   const resetDemo = useDb((s) => s.resetDemo);
   const setSession = useAuth((s) => s.setSession);
-  const calendar = useUi((s) => s.calendar);
-  const toggleCalendar = useUi((s) => s.toggleCalendar);
   const items = useSyncQueue((s) => s.items);
   const logout = useLogout();
   const [warn, setWarn] = useState(false);
@@ -132,10 +129,6 @@ export function UserMenu() {
             <Link to={scope("/profile") as "/profile"}>
               <UserIcon className="h-4 w-4" /> {t.nav.profile}
             </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem className="min-h-11" onSelect={toggleCalendar}>
-            <CalendarDays className="h-4 w-4" /> {t.shell.calendarToggle}:{" "}
-            <span className="font-semibold">{calendar === "et" ? t.labels.ethiopian : t.labels.gregorian}</span>
           </DropdownMenuItem>
           <DropdownMenuItem className="min-h-11" onSelect={() => setSwitcher(true)}>
             <Users className="h-4 w-4" /> {t.shell.switchRole}

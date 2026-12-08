@@ -1,7 +1,7 @@
 export type Phase3Module = 'mezmur' | 'arts' | 'communication' | 'secretary';
 export type Phase3Kind = 'song' | 'practice' | 'media' | 'program' | 'rehearsal' | 'message' | 'meeting' | 'minutes' | 'document' | 'card';
 export type Phase3Status = 'draft' | 'planned' | 'active' | 'completed' | 'approved' | 'published' | 'scheduled';
-export type Audience = 'all' | 'students' | 'teachers' | 'division' | 'class' | 'responsibility' | 'department';
+export type Audience = 'all' | 'students' | 'teachers' | 'division' | 'class' | 'responsibility' | 'department' | 'user';
 export interface MeetingAction { id: string; title: string; ownerId: string; deadline: string; resolution: string; status: 'planned' | 'completed'; }
 export interface DocumentVersion { version: number; body: string; url: string; attachmentKey: string; createdAt: string; authorId: string; }
 /** Explicit shared fields permit a schema-driven editor while kind-specific rules validate each record. */

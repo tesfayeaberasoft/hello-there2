@@ -49,7 +49,7 @@ export function UserDetail({ id, onClose, onEdit }: { id: string; onClose: () =>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-muted px-2.5 py-0.5 font-mono text-xs text-navy">{u.username}</span>
             <StatusBadge tone="navy" label={t.roles[u.role]} />
-            <StatusBadge status={u.active ? "active" : "inactive"} label={u.active ? c.active : c.inactive} />
+            <StatusBadge status={u.credentialsPending ? "pending" : u.active ? "active" : "inactive"} label={u.credentialsPending ? c.credentialsPending : u.active ? c.active : c.inactive} />
           </div>
           <DetailGrid
             items={[
@@ -95,7 +95,8 @@ export function UserDetail({ id, onClose, onEdit }: { id: string; onClose: () =>
                 label={c.resetPassword}
                 question={c.resetConfirm}
                 icon={<KeyRound className="h-4 w-4" />}
-                onConfirm={() => { setTemp(db.resetPassword(u.id)); toast.success(c.tempPasswordReady); }}
+                disabled={!!u.credentialsPending}
+                onConfirm={() => { const password = db.resetPassword(u.id); if (!password) { toast.error(t.toast.noPermission); return; } setTemp(password); toast.success(c.tempPasswordReady); }}
               />
               <Button type="button" variant="outline" className="tap gap-2" onClick={onEdit}>
                 <Pencil className="h-4 w-4" />

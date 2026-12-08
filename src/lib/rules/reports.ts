@@ -14,12 +14,12 @@ export type ReportKind = keyof typeof t.reports.kinds;
 export type ReportPeriod = keyof typeof t.reports.periods;
 export const REPORT_KINDS: Record<ReportDepartment, ReportKind[]> = {
   membership: ['students','membershipAttendance'], education: ['scores','teacherAttendance'], finance: ['transactions'], assets: ['inventory','issues','maintenance'],
-  mezmur: ['song','practice','media'], arts: ['program','rehearsal'], communication: ['message'], secretary: ['meeting','minutes','document','card'],
+  development: ['projects','progressReports'], mezmur: ['song','practice','media'], arts: ['program','rehearsal'], communication: ['message'], secretary: ['meeting','minutes','document','card'],
 };
 export function reportDepartments(role: Role | undefined): ReportDepartment[] {
   if (!can(role, 'export_reports')) return [];
   if (role === 'manager' || role === 'school_manager') return Object.keys(REPORT_KINDS) as ReportDepartment[];
-  const map: Partial<Record<Role, ReportDepartment>> = { membership_head:'membership', education_head:'education', finance_head:'finance', finance:'finance', asset_head:'assets', asset:'assets', mezmur_head:'mezmur', mezmur:'mezmur', arts_head:'arts', communication_head:'communication', secretary:'secretary' };
+  const map: Partial<Record<Role, ReportDepartment>> = { membership_head:'membership', education_head:'education', finance_head:'finance', finance:'finance', asset_head:'assets', asset:'assets', development_head:'development', development:'development', mezmur_head:'mezmur', mezmur:'mezmur', arts_head:'arts', communication_head:'communication', secretary:'secretary' };
   const department = role ? map[role] : undefined;
   return department ? [department] : [];
 }
@@ -57,6 +57,8 @@ export function reportDates(db: DbData, kind: ReportKind): string[] {
   if (kind === 'inventory') return db.assets.map(r => r.acquiredDate);
   if (kind === 'issues') return db.assetIssues.map(r => r.issueDate);
   if (kind === 'maintenance') return db.assetMaintenance.map(r => r.date);
+  if (kind === 'projects') return db.devProjects.map(r => r.startDate);
+  if (kind === 'progressReports') return db.progressReports.map(r => r.date);
   return db.phase3Records.filter(r => r.kind === kind).map(r => r.kind === 'card' ? r.issueDate || r.date || r.createdAt : r.date || r.issueDate || r.createdAt);
 }
 export function defaultReportFilter(db: DbData, department: ReportDepartment, kind: ReportKind, now: string, calendar: ReportCalendar = 'gregorian'): ReportFilter {
@@ -83,7 +85,7 @@ export function buildReport(db: ReportData, user: User | undefined, scope: { ten
   const student=(id:string)=>students.find(s=>s.id===id);
   const className=(id:string)=>db.classes.find(c=>c.id===id)?.name??r.all;
   const levelName=(classId:string,id?:string)=>db.classes.find(c=>c.id===classId)?.sublevels?.find(l=>l.id===id)?.name??r.all;
-  const statusLabel=(status:string)=>({...t.phase2.membership.statuses,present:t.attendance.present,absent:t.attendance.absent,late:t.attendance.late,...t.finance.statuses,...t.assets.conditions,...t.assets.issueStatuses,...t.phase3.statuses} as Record<string,string>)[status]??status;
+  const statusLabel=(status:string)=>({...t.phase2.membership.statuses,present:t.attendance.present,absent:t.attendance.absent,late:t.attendance.late,...t.finance.statuses,...t.assets.conditions,...t.assets.issueStatuses,on_hold:t.community.on_hold,...t.phase3.statuses} as Record<string,string>)[status]??status;
   let headers:string[]=[]; let rows:(string|number)[][]=[]; let summary:{label:string;value:number}[]=[];
   if(f.kind==='students') {
     headers=[r.code,r.name,r.class,r.level,r.date,r.status];
@@ -122,6 +124,20 @@ export function buildReport(db: ReportData, user: User | undefined, scope: { ten
     headers=[r.name,r.date,r.body,r.quantity,r.status]; rows=db.assetIssues.filter(a=>inDate(a.issueDate)&&inStatus(a.status)).map(a=>[db.assets.find(x=>x.id===a.assetId)?.name??'',a.issueDate,a.recipientName,a.quantity,statusLabel(a.status)]);
   } else if(f.kind==='maintenance') {
     headers=[r.name,r.date,r.body,r.amount,r.status]; rows=db.assetMaintenance.filter(a=>inDate(a.date)&&inStatus(a.status)).map(a=>[db.assets.find(x=>x.id===a.assetId)?.name??'',a.date,a.description,a.cost,a.status==='completed'?t.assets.completed:t.assets.inProgress]);
+  } else if(f.kind==='projects') {
+    headers=[r.name,r.date,r.budget,r.spent,r.progress,r.status]; let totalBudget=0,totalSpent=0;
+    rows=db.devProjects.filter(p=>own(p.tenant_id)&&inDate(p.startDate)&&inStatus(p.status)).map(p=>{
+      totalBudget+=p.budget; totalSpent+=p.spent;
+      return [p.title,normalizeReportDate(p.startDate)??p.startDate,p.budget,p.spent,`${p.progress}%`,statusLabel(p.status)];
+    });
+    summary=[{label:r.budget,value:totalBudget},{label:r.spent,value:totalSpent}];
+  } else if(f.kind==='progressReports') {
+    headers=[r.name,r.date,r.progress,r.body,r.author];
+    rows=db.progressReports.filter(pr=>own(pr.tenant_id)&&inDate(pr.date)).flatMap(pr=>{
+      const project=db.devProjects.find(p=>p.id===pr.projectId&&own(p.tenant_id));
+      if(!project||!inStatus(project.status))return [];
+      return [[project.title,normalizeReportDate(pr.date)??pr.date,`${pr.progress}%`,pr.note,pr.author]];
+    });
   } else if(['mezmur','arts','communication','secretary'].includes(f.department)) {
     headers=[r.name,r.date,r.categoryLabel,r.status,r.body,r.confidential];
     const recordDate=(a:DbData['phase3Records'][number])=>a.kind==='card'?a.issueDate||a.date||a.createdAt:a.date||a.issueDate||a.createdAt;

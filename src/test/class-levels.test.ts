@@ -52,7 +52,7 @@ describe("offline class creation", () => {
     const base = db.users[0]!;
     const user = db.users.find((u) => u.role === role) ?? { ...base, id: `test-${role}`, username: `test-${role}`, role };
     if (!db.users.some((u) => u.id === user.id)) useDb.setState({ users: [...db.users, user] });
-    useAuth.setState({ userId: user.id, token: "tok", tenantSlug: "bontu" });
+    useAuth.setState({ userId: user.id, token: "tok", tenantSlug: db.tenantSlug });
   };
   beforeEach(() => { useSyncQueue.getState().reset(); });
   it("queues a class with levels and syncs it", async () => {

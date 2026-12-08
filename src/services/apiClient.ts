@@ -27,6 +27,7 @@ export function usingMockApi(): boolean {
 export interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
+  formData?: FormData;
   idempotencyKey?: string;
   tenantSlug?: string;
   /** Optional explicit bearer token (e.g. platform admin token). */
@@ -49,11 +50,10 @@ export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Pr
     return { ok: false, status: 0, error: t.tenant.networkError };
   }
   const token = opts.token ?? useAuth.getState().token;
+  const session = useAuth.getState();
   const slug = opts.tenantSlug ?? useAuth.getState().tenantSlug;
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-  };
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (!opts.formData) headers["Content-Type"] = "application/json";
   if (token) headers["Authorization"] = `Bearer ${token}`;
   if (slug) headers["X-Tenant-Slug"] = slug;
   if (opts.idempotencyKey) headers["X-Client-UUID"] = opts.idempotencyKey;
@@ -62,9 +62,13 @@ export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Pr
     const res = await fetch(`${base}${path}`, {
       method: opts.method ?? "GET",
       headers,
-      ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}),
+      ...(opts.formData ? { body: opts.formData } : opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}),
     });
     const json = (await res.json().catch(() => ({}))) as { data?: T; message?: string };
+    const current = useAuth.getState();
+    if (!opts.raw && (current.userId !== session.userId || current.token !== session.token || current.tenantSlug !== session.tenantSlug)) {
+      return { ok: false, status: 403, error: FORBIDDEN };
+    }
     if (!res.ok) {
       if (res.status === 401 && !opts.raw) {
         AUTH_EVENTS.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
