@@ -31,7 +31,8 @@ import * as seed from "@/data/mock";
 import { t } from "@/i18n";
 import { baseStudentUsername, isValidUsername, normalizeUsername, studentUsername, takenUsernames, uniqueUsername } from "@/lib/rules/student-username";
 import { uuid } from "@/lib/format";
-import { todayIso } from "@/lib/ethiopian-calendar";
+import { academicYearDates, todayIso } from "@/lib/ethiopian-calendar";
+import { addAcademicPeriod, applyAcademicPeriodStatus, stripSeedAcademicYears } from "@/lib/rules/academic-periods";
 import {
   buildReversal,
   effectForType,
@@ -256,6 +257,8 @@ function rawTenantSeedData(
     leadershipPolicies: [],
     leadershipAssignments: [],
     users: manager ? [{ ...manager, tenantId }] : [],
+    // New schools never inherit another school's academic years; they add their own in Year closing.
+    academicYears: [],
     // New schools start without classes; the chairperson creates their own names and levels.
     classes: [],
     lessonSchedules: [],
@@ -756,6 +759,8 @@ export function migrateDbData(persisted: unknown, version: number, tenantSlug: s
   // v15 removes unlinked sample department heads; scores, finance, assets and teachers are untouched.
   if (version < 15) cleanOrphanDepartmentHeads(data, tenantId);
   if (version < 17 && tenantSlug) seedDemoDepartmentHeads(data, tenantId, tenantSlug);
+  // v18 removes sample academic years that leaked into non-demo schools (unless already used).
+  if (version < 18 && tenantSlug && !isDemoTenant(tenantSlug)) stripSeedAcademicYears(data);
   return data as DbData;
 }
 
@@ -2111,6 +2116,15 @@ export const useDb = create<DbState>()(
           const error = historyMutationError(mutation, data, ctx);
           if (error) return fail(t.history.errors[error]);
           set({ historyMutations: [...state.historyMutations, mutation] });
+          // Year closing is the authoritative period state: mirror academic periods into the school's years.
+          if (mutation.kind === "year" && mutation.record.kind === "academic") {
+            const r = mutation.record;
+            set((s) => ({ academicYears: addAcademicPeriod(s.academicYears, { id: r.id, name: `${r.year} ዓ.ም`, startDate: r.startDate, endDate: r.endDate }) }));
+          } else if (mutation.kind === "period" && mutation.record.kind === "academic" && (mutation.record.status === "closed" || mutation.record.status === "reopened")) {
+            const range = data.academicYears.find((y) => y.year === mutation.record.year);
+            const fallback = academicYearDates(mutation.record.year);
+            set((s) => ({ academicYears: applyAcademicPeriodStatus(s.academicYears, { startDate: range?.startDate ?? fallback.startDate, endDate: range?.endDate ?? fallback.calendarEndDate }, mutation.record.status as "closed" | "reopened") }));
+          }
           if (mutation.kind !== "period") audit(t.history.title, mutation.kind === "correction" ? t.history.finance.correction : mutation.kind === "year" ? t.history.closing.addYear : t.history.document.versions, mutation.kind === "year" ? t.history.closing.year : t.history.title, mutation.record.id, mutation.kind === "correction" ? mutation.record.reason : mutation.kind === "year" ? `${t.history.closing[mutation.record.kind]} ${mutation.record.year}` : mutation.record.title);
           return ok(undefined);
         },
@@ -2241,7 +2255,7 @@ export const useDb = create<DbState>()(
     },
     {
       name: "ssms-db-v1",
-      version: 17,
+      version: 18,
       // v14 adds tenant-owned membership and leadership history without replacing saved records.
       migrate: (persisted, version) => migrateDbData(persisted, version, activeDbSlug),
       // Each school persists under its own key (see tenantDbKey) — the key follows activateTenant.

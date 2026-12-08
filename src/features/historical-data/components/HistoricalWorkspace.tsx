@@ -31,8 +31,10 @@ export interface HistoricalWorkspaceValue {
 }
 
 /** Shared read-only shell: session scope, role guard, calendar, category navigation and empty states. */
-export function HistoricalWorkspace({ active, filters, setFilters, children }: {
+export function HistoricalWorkspace({ active, filters, setFilters, children, embedded = false }: {
   active: HistoryTab;
+  /** Rendered inside another page (Admin & settings): no page header or history category strip. */
+  embedded?: boolean;
   filters: HistoricalFilterState;
   setFilters: (filters: HistoricalFilterState) => void;
   children: (value: HistoricalWorkspaceValue) => ReactNode;
@@ -55,12 +57,12 @@ export function HistoricalWorkspace({ active, filters, setFilters, children }: {
   const cachedCount = data.students.length + data.education.length + data.leadership.length + data.departments.length + (data.finance?.length ?? 0) + (data.attendance?.length ?? 0) + (data.assets?.length ?? 0) + (data.documents?.length ?? 0);
 
   return <div className="min-w-0 space-y-5 pb-24 md:pb-6">
-    <PageHeader title={h.title} description={h.description} icon={History} {...(allowed ? { actions: <>
+    {embedded ? allowed && <div className="flex min-w-0 flex-wrap items-center justify-end gap-2"><CalendarSelector value={calendar} onChange={(next) => setFilters({ ...filters, calendar: next })} /></div> : <PageHeader title={h.title} description={h.description} icon={History} {...(allowed ? { actions: <>
       {sample && <span className="inline-flex min-h-10 items-center rounded-full bg-accent px-3 text-xs font-semibold text-accent-foreground">{h.sampleBadge}</span>}
       <CalendarSelector value={calendar} onChange={(next) => setFilters({ ...filters, calendar: next })} />
-    </> } : {})} />
+    </> } : {})} />}
     {!allowed ? <EmptyState title={h.noAccess} icon={ShieldOff} /> : <>
-      <HistoricalTabs active={active} categories={access.categories} />
+      {!embedded && <HistoricalTabs active={active} categories={access.categories} />}
       <HistorySyncStatus cached={cachedCount} calendar={calendar} downloadedAt={downloadedAt} pending={pending} />
       {sample && <p role="note" className="rounded-xl border border-border-warm bg-accent/60 px-4 py-3 text-sm leading-relaxed text-accent-foreground">{h.sampleNotice}</p>}
       {pending > 0 && <p role="status" className="text-sm text-muted-foreground">{h.sync.pendingNote}</p>}
