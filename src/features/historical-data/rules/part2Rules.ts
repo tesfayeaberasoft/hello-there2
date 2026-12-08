@@ -1,6 +1,6 @@
 import type { Role } from "@/types/models";
 import { academicYearOf } from "./historicalRules";
-import { documentYearLocked, isPeriodLocked, periodMutationError } from "./part3Rules";
+import { documentYearLocked, datePeriodLocked, isPeriodLocked, periodMutationError, yearDefinitionError } from "./part3Rules";
 import type { HistoricalContext, HistoricalFilterState, HistoricalDataset } from "../types/historicalData";
 import type { ArchiveDocument, AssetHistoryRecord, AttendanceHistoryRecord, FinanceHistoryRecord, HistoryMutation, HistoryWriteContext } from "../types/part2";
 
@@ -8,7 +8,9 @@ export const financeHistoryAllowed = (role: Role | undefined) => !!role && ["man
 export const financeCorrectionAllowed = (role: Role | undefined) => role === "finance" || role === "finance_head";
 export const ownsHistory = (row: { tenantId: string; schoolSlug: string }, ctx: HistoricalContext) => !!ctx.tenantId && !!ctx.schoolSlug && row.tenantId === ctx.tenantId && row.schoolSlug === ctx.schoolSlug;
 export function archiveVisible(row: ArchiveDocument, ctx: HistoricalContext) {
-  if (!ownsHistory(row, ctx) || !ctx.role || ["student", "teacher", "system_admin", "department_member"].includes(ctx.role)) return false;
+  if (!ownsHistory(row, ctx) || !ctx.role) return false;
+  if (ctx.role === "student") return !!ctx.ownDepartments?.includes(row.department);
+  if (["teacher", "system_admin", "department_member"].includes(ctx.role)) return false;
   if (row.department === "finance") return financeHistoryAllowed(ctx.role);
   if (["manager", "school_manager", "secretary"].includes(ctx.role)) return true;
   const own: Partial<Record<Role, string>> = { membership_head: "membership", education_head: "education", communication_head: "communication", finance: "finance", finance_head: "finance", asset: "assets", asset_head: "assets", mezmur: "mezmur", mezmur_head: "mezmur", arts_head: "arts", development: "development", development_head: "development" };
@@ -55,6 +57,7 @@ export function filterDocuments(rows: ArchiveDocument[], f: HistoricalFilterStat
 /** No mutation can replace/delete a posted row. Corrections are pending requests, never balance effects. */
 export function historyMutationError(m: HistoryMutation, data: HistoricalDataset, ctx: HistoryWriteContext): "denied" | "invalid" | "conflict" | "locked" | "checks" | "reason" | null {
   if (!ctx.userId || !ownsHistory(m.record,ctx)) return "denied";
+  if (m.kind === "year") return yearDefinitionError(m.record, data, ctx);
   if (m.kind === "period") return periodMutationError(m.record, m.expectedRevision, data, ctx);
   if (m.kind === "correction") {
     const r=m.record; const original=(data.finance??[]).find(x=>x.id===r.originalId && ownsHistory(x,ctx));
@@ -70,7 +73,7 @@ export function historyMutationError(m: HistoryMutation, data: HistoricalDataset
   const last=r.versions.at(-1);
   if (!r.title.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(r.date) || !["minutes","letter","report","other"].includes(r.type) || !["active","archived"].includes(r.status) || !last || !last.note.trim() || (!last.body.trim() && !last.fileKey)) return "invalid";
   if (old?.status === "archived") return "conflict";
-  if (documentYearLocked(data,ctx,r.date)) return "locked";
+  if (r.department === "finance" ? datePeriodLocked(data,ctx,"financial",r.date) : documentYearLocked(data,ctx,r.date)) return "locked";
   if (m.expectedVersion !== (old?.versions.length ?? 0)) return "conflict";
   if (!old) { if(r.versions.length!==1 || last.number!==1 || last.authorId!==ctx.userId || r.status!=="active") return "invalid"; }
   else {

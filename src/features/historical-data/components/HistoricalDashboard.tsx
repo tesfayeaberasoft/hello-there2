@@ -29,7 +29,7 @@ export function HistoricalDashboard() {
       <HistoricalFilters value={filters} onChange={setFilters} calendar={calendar} years={data.academicYears.map((row) => row.year)} fields={["academicYear", "dates"]} />
       <HistoricalSummaryCards data={filtered} />
       <Panel title={h.categories}><ul className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {(Object.keys(categoryIcons) as HistoryCategory[]).filter((category) => category === "students" ? filtered.students.length > 0 || data.students.length > 0 : category === "education" ? data.education.length > 0 : category === "leadership" ? data.leadership.length > 0 : category === "departments" ? data.departments.length > 0 : (data[category]?.length ?? 0) > 0).map((category) => {
+        {(Object.keys(categoryIcons) as (keyof typeof categoryIcons)[]).filter((category) => category === "students" ? filtered.students.length > 0 || data.students.length > 0 : category === "education" ? data.education.length > 0 : category === "leadership" ? data.leadership.length > 0 : category === "departments" ? data.departments.length > 0 : (data[category]?.length ?? 0) > 0).map((category) => {
           const Icon = categoryIcons[category];
           return <li key={category} className="min-w-0"><Link to={scope(`/history/${category}`) as NavPath} className="group flex min-h-24 min-w-0 items-center gap-3 rounded-xl border bg-muted/30 p-4 transition-colors hover:border-brand/40 hover:bg-accent">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent text-brand-deep"><Icon className="h-5 w-5" /></span>

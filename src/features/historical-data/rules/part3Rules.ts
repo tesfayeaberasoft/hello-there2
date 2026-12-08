@@ -1,8 +1,9 @@
 import type { AuditLog, Role } from "@/types/models";
 import { academicYearOf } from "./historicalRules";
+import { academicYearDates } from "@/lib/ethiopian-calendar";
 import type { HistoricalContext, HistoricalDataset } from "../types/historicalData";
 import type { HistoryWriteContext } from "../types/part2";
-import type { AuditEntity, AuditEntry, CloseCheck, PeriodAction, PeriodKind, PeriodRecord, PeriodStatus } from "../types/part3";
+import type { AuditEntity, AuditEntry, CloseCheck, PeriodAction, PeriodKind, PeriodRecord, PeriodStatus, YearDefinition } from "../types/part3";
 
 const own = (r: { tenantId: string; schoolSlug: string }, ctx: HistoricalContext) => !!ctx.tenantId && !!ctx.schoolSlug && r.tenantId === ctx.tenantId && r.schoolSlug === ctx.schoolSlug;
 const APPROVERS: Role[] = ["manager", "school_manager"];
@@ -13,6 +14,32 @@ export const periodId = (tenantId: string, slug: string, kind: PeriodKind, year:
 export const canSeePeriod = (kind: PeriodKind, role: Role | undefined) => !!role && INITIATORS[kind].includes(role);
 export const canInitiateClose = canSeePeriod;
 export const canApprovePeriod = (role: Role | undefined) => !!role && APPROVERS.includes(role);
+export const canCreateYear = (kind: PeriodKind, role: Role | undefined) => canSeePeriod(kind, role);
+export const yearDefinitionId = (ctx: HistoricalContext, kind: PeriodKind, year: number) => `${ctx.tenantId}:${ctx.schoolSlug}:year:${kind}:${year}`;
+
+export function yearDefinitionError(row: YearDefinition, data: HistoricalDataset, ctx: HistoryWriteContext): "denied" | "invalid" | "conflict" | null {
+  if (!own(row, ctx) || !ctx.userId || !canCreateYear(row.kind, ctx.role)) return "denied";
+  const validDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
+  if (!Number.isInteger(row.year) || row.year < 1900 || row.year > 2200 || row.id !== yearDefinitionId(ctx, row.kind, row.year) || !validDate(row.startDate) || !validDate(row.endDate) || row.startDate >= row.endDate) return "invalid";
+  const years = row.kind === "academic" ? data.academicYears : data.financialYears ?? [];
+  if (years.some(y => own(y, ctx) && (y.year === row.year || (y.startDate && y.endDate && row.startDate <= y.endDate && row.endDate >= y.startDate)))) return "conflict";
+  return null;
+}
+
+/** Dates resolve inside each independently defined period, not an academic-year offset. */
+export function periodYearForDate(data: HistoricalDataset, ctx: HistoricalContext, kind: PeriodKind, date: string): number {
+  const years = kind === "academic" ? data.academicYears : data.financialYears ?? [];
+  return years.find(y => {
+    const fallback = academicYearDates(y.year);
+    return own(y, ctx) && date >= (y.startDate ?? fallback.startDate) && date <= (y.endDate ?? fallback.calendarEndDate);
+  })?.year ?? academicYearOf(date);
+}
+export const datePeriodLocked = (data: HistoricalDataset, ctx: HistoricalContext, kind: PeriodKind, date: string) => isPeriodLocked(data, ctx, kind, periodYearForDate(data, ctx, kind, date));
+
+export function periodReportSnapshot(data: HistoricalDataset, ctx: HistoricalContext, kind: PeriodKind, year: number): string {
+  const records = kind === "academic" ? data.education.filter(r => own(r, ctx) && r.academicYear === year) : (data.finance ?? []).filter(r => own(r, ctx) && r.financialYear === year);
+  return JSON.stringify([...records].sort((a, b) => a.id.localeCompare(b.id)));
+}
 
 /** The live state of a year; a year without a record is open. */
 export function periodFor(data: HistoricalDataset, ctx: HistoricalContext, kind: PeriodKind, year: number): PeriodRecord {
@@ -48,8 +75,8 @@ const NEXT: Record<PeriodAction, { from: PeriodStatus[]; to: PeriodStatus }> = {
 };
 
 /** Builds the next record; the caller still submits it through the validated pipeline. */
-export function advancePeriod(current: PeriodRecord, action: PeriodAction, actorId: string, at: string, reason = ""): PeriodRecord {
-  return { ...current, status: NEXT[action].to, revision: current.revision + 1, events: [...current.events, { action, actorId, at, reason: reason.trim() }] };
+export function advancePeriod(current: PeriodRecord, action: PeriodAction, actorId: string, at: string, reason = "", policyApproved = false, reportSnapshot?: string): PeriodRecord {
+  return { ...current, ...(reportSnapshot !== undefined ? { reportSnapshot } : {}), status: NEXT[action].to, revision: current.revision + 1, events: [...current.events, { action, actorId, at, reason: reason.trim(), ...(action === "reopened" ? { policyApproved } : {}) }] };
 }
 
 export function periodMutationError(next: PeriodRecord, expectedRevision: number, data: HistoricalDataset, ctx: HistoryWriteContext): "denied" | "invalid" | "conflict" | "checks" | "reason" | null {
@@ -62,15 +89,19 @@ export function periodMutationError(next: PeriodRecord, expectedRevision: number
   if (!event || next.revision !== current.revision + 1 || next.events.length !== current.events.length + 1 || JSON.stringify(next.events.slice(0, -1)) !== JSON.stringify(current.events)) return "invalid";
   const rule = NEXT[event.action];
   if (!rule || !rule.from.includes(current.status) || next.status !== rule.to) return "conflict";
-  if (event.actorId !== ctx.userId || !/^\d{4}-\d{2}-\d{2}/.test(event.at)) return "invalid";
+  if (event.actorId !== ctx.userId || !/^\d{4}-\d{2}-\d{2}T/.test(event.at) || !Number.isFinite(Date.parse(event.at))) return "invalid";
   if (event.action === "closed" || event.action === "reopened") { if (!canApprovePeriod(ctx.role)) return "denied"; }
   else if (!canInitiateClose(next.kind, ctx.role)) return "denied";
-  if (event.action === "closed" && !checksPass(preCloseChecks(data, ctx, next.kind, next.year))) return "checks";
-  if (event.action === "reopened" && event.reason.length < MIN_REOPEN_REASON) return "reason";
+  if ((event.action === "closed" || event.action === "reviewed") && !checksPass(preCloseChecks(data, ctx, next.kind, next.year))) return "checks";
+  if (event.action === "reviewed" && next.reportSnapshot !== periodReportSnapshot(data, ctx, next.kind, next.year)) return "invalid";
+  if (event.action !== "reviewed" && next.reportSnapshot !== current.reportSnapshot) return "invalid";
+  if (event.action === "closed" && current.reportSnapshot !== periodReportSnapshot(data, ctx, next.kind, next.year)) return "conflict";
+  if (event.action === "reopened" && event.reason.trim().length < MIN_REOPEN_REASON) return "reason";
+  if (event.action === "reopened" && event.policyApproved !== true) return "denied";
   return null;
 }
 
-export const documentYearLocked = (data: HistoricalDataset, ctx: HistoricalContext, date: string) => isPeriodLocked(data, ctx, "academic", academicYearOf(date));
+export const documentYearLocked = (data: HistoricalDataset, ctx: HistoricalContext, date: string) => datePeriodLocked(data, ctx, "academic", date);
 
 /** One chronological, tenant-owned audit trail from samples and validated history changes. */
 export function buildAuditLog(data: HistoricalDataset, ctx: HistoricalContext): AuditEntry[] {

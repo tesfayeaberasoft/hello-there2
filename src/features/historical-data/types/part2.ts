@@ -1,4 +1,4 @@
-import type { PeriodRecord } from "./part3";
+import type { PeriodRecord, YearDefinition } from "./part3";
 import type { DepartmentKey, HistoricalContext } from "./historicalData";
 
 export interface HistoryOwned { id: string; tenantId: string; schoolSlug: string; isSample: boolean }
@@ -27,6 +27,7 @@ export interface ArchiveDocument extends HistoryOwned {
   confidential: boolean; status: "active" | "archived"; versions: ArchiveVersion[]; archivedBy?: string; archivedAt?: string;
 }
 export type HistoryMutation =
+  | { kind: "year"; record: YearDefinition }
   | { kind: "correction"; record: FinanceCorrection }
   | { kind: "document"; record: ArchiveDocument; expectedVersion: number }
   | { kind: "period"; record: PeriodRecord; expectedRevision: number };

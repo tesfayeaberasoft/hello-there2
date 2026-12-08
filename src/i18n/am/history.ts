@@ -10,7 +10,7 @@ export const history = {
   emptyHint: "ይህ ትምህርት ቤት እስካሁን የተዘጋ የትምህርት ዓመት ወይም የተመዘገበ ታሪክ የለውም።",
   noMatch: "በተመረጡት ማጣሪያዎች የተገኘ መዝገብ የለም",
   noMatchHint: "ማጣሪያዎቹን ቀይረው እንደገና ይሞክሩ።",
-  tabs: { dashboard: "ማጠቃለያ", students: "የተማሪዎች ታሪክ", education: "የትምህርት ታሪክ", leadership: "የአመራር ታሪክ", departments: "የክፍሎች ታሪክ", finance: "የፋይናንስ ታሪክ", attendance: "የክትትል ታሪክ", assets: "የንብረት ታሪክ", documents: "ሰነዶችና ማህደር", closing: "የዓመት መዝጊያ", audit: "የኦዲት መዝገብ" },
+  tabs: { dashboard: "ማጠቃለያ", students: "የተማሪዎች ታሪክ", education: "የትምህርት ታሪክ", leadership: "የአመራር ታሪክ", departments: "የክፍሎች ታሪክ", finance: "የፋይናንስ ታሪክ", attendance: "የክትትል ታሪክ", assets: "የንብረት ታሪክ", documents: "ሰነዶችና ማህደር", closing: "የዓመት መዝጊያ", audit: "የኦዲት መዝገብ", timeline: "የጊዜ መስመር", report: "ሪፖርትና ማውረድ" },
   calendar: { label: "የቀን መቁጠሪያ", ethiopian: "ኢትዮጵያ (ዓ.ም)", gregorian: "ጎርጎርዮሳዊ (እ.ኤ.አ)", eraEth: "ዓ.ም", eraGreg: "እ.ኤ.አ" },
   filters: {
     title: "ማጣሪያዎች", all: "ሁሉም", academicYear: "የትምህርት ዓመት", financialYear: "የበጀት ዓመት", from: "ከቀን", to: "እስከ ቀን",
@@ -46,12 +46,14 @@ export const history = {
     approverOnly: "ዓመቱን መዝጋትና እንደገና መክፈት የሚችሉት ሥራ አስኪያጅ ወይም ሰብሳቢ ብቻ ናቸው።",
     lockedNote: "ይህ ዓመት ተዘግቷል፤ መዝገቦቹ ለንባብና ለሪፖርት ብቻ ናቸው።",
     saved: "እርምጃው ተመዝግቧል", by: "ኃላፊ", at: "ቀን",
+    addYear: "ዓመት ጨምር", start: "የመጀመሪያ ቀን", end: "የመጨረሻ ቀን", yearKey: "ዓመት (ዓ.ም)", policyApproval: "እንደገና መክፈቱን በትምህርት ቤቱ ፖሊሲ መሠረት አጽድቄያለሁ", localNotice: "የመዝጊያና የመክፈቻ እርምጃዎች በዚህ መሣሪያ ላይ ይቀመጣሉ። በአገልጋዩ ላይ እስኪረጋገጡ ድረስ የመጨረሻ ይፋዊ ማጽደቅ አይደሉም።", queued: "እርምጃው በመሣሪያው ተቀምጧል፤ ግንኙነት ሲመለስ ይላካል።",
   },
   audit: {
     intro: "በትምህርት ቤቱ የተደረጉ ለውጦች፦ ማን፣ ምን፣ በየትኛው መዝገብ፣ መቼ።",
     actor: "ፈጻሚ", action: "እርምጃ", entity: "የመዝገብ ዓይነት", record: "መዝገብ", at: "ቀንና ሰዓት", details: "ዝርዝር", search: "በዝርዝር ወይም በመዝገብ ይፈልጉ…", total: "ጠቅላላ መዝገቦች",
     entities: { student: "ተማሪ", teacher: "መምህር", leadership: "አመራር", finance: "ፋይናንስ", asset: "ንብረት", document: "ሰነድ", period: "የዓመት መዝጊያ", permission: "ፈቃድና መለያ", other: "ሌላ" },
     detail: "የኦዲት ዝርዝር", unknownActor: "ያልታወቀ ተጠቃሚ",
+    actions: { initiated: "መዝጊያ ተጀመረ", reviewed: "ሪፖርት ተገመገመ", closed: "ተዘጋ", reopened: "እንደገና ተከፈተ", created: "ተፈጠረ", versioned: "አዲስ እትም ተጨመረ", archived: "በማህደር ተቀመጠ", reversal: "የስረዛ ጥያቄ", adjustment: "የማስተካከያ ጥያቄ" },
   },
   errors: { denied: "ይህን ተግባር ለመፈጸም ፈቃድ የለዎትም።", invalid: "የሚያስፈልጉ መስኮችን በትክክል ይሙሉ።", conflict: "መዝገቡ ተቀይሯል ወይም ጥያቄው ቀድሞ ተቀምጧል።", locked: "ይህ ዓመት ተዘግቷል፤ መዝገቦቹን ማየትና ሪፖርት ማውጣት ይቻላል እንጂ ማስተካከል ወይም መሰረዝ አይቻልም። ለማስተካከል ዓመቱ በተፈቀደለት ሰው እንደገና መከፈት አለበት።", checks: "ከመዝጋት በፊት ያልተጠናቀቁ መዝገቦች መጠናቀቅ አለባቸው።", reason: "እንደገና ለመክፈት ግልጽ ምክንያት ይጻፉ (ቢያንስ 10 ፊደላት)።" },
   comingLater: "በቀጣይ ክፍል ይጨመራል",
@@ -81,5 +83,21 @@ export const history = {
       membership: "አባላት ጉዳይ", education: "ትምህርትና ሥልጠና", communication: "ግንኙነት", secretary: "ጸሐፊ", finance: "ፋይናንስ",
       assets: "ንብረት", mezmur: "መዝሙር", arts: "ኪነ-ጥበብ", development: "ልማት", custom: "ልዩ ክፍል",
     },
+  },
+  timeline: {
+    title: "የለውጦች የጊዜ መስመር", hint: "የተማሪዎች ምዝገባ፣ የሁኔታና የምድብ ለውጦች እንዲሁም የአመራርና የክፍል ምደባዎች በቀን ቅደም ተከተል",
+    empty: "በዚህ ማጣሪያ የሚታይ ለውጥ የለም።", kind: "የለውጥ ዓይነት", more: "ተጨማሪ አሳይ",
+    kinds: { registration: "ምዝገባ", status: "የሁኔታ ለውጥ", enrollment: "የምድብ / ደረጃ ለውጥ", leadershipStart: "የአመራር ምደባ", leadershipEnd: "የአመራር ማብቂያ", department: "የክፍል እንቅስቃሴ", education: "የትምህርት መዝገብ", finance: "የጸደቀ ሂሳብ", attendance: "የክትትል መዝገብ", asset: "የንብረት መዝገብ", document: "የሰነድ መዝገብ" },
+    registered: "ተመዘገበ", promoted: "ተዛውሯል", assigned: "ተመደበ", ended: "ምደባው አበቃ",
+  },
+  report: {
+    title: "የታሪክ ሪፖርት", hint: "ለህትመት የሚዘጋጅ ማጠቃለያ፤ በPDF ወይም በExcel (.xlsx) ያውርዱ",
+    period: "የሪፖርት ጊዜ", custom: "ብጁ የቀን ክልል", year: "ዓመት (ዓ.ም)", yearGregorian: "ዓመት (እ.ኤ.አ)", segment: "ወር / የዓመቱ ክፍል",
+    headers: { date: "ቀን", kind: "ዓይነት", subject: "ስም / ርዕስ", detail: "ዝርዝር" },
+    dateBasis: "ቀኖች በኢትዮጵያ ዓ.ም ይታያሉ፤ በጎርጎርዮሳዊ ቀን ይቀመጣሉ።", dateBasisGregorian: "ቀኖች በጎርጎርዮሳዊ እ.ኤ.አ ይታያሉ፤ በጎርጎርዮሳዊ ቀንም ይቀመጣሉ።", total: "ጠቅላላ ለውጦች", invalid: "የቀን ክልሉ ትክክል አይደለም።",
+  },
+  sync: {
+    title: "የማመሳሰል ሁኔታ", online: "በመስመር ላይ", offline: "ከመስመር ውጪ", lastSync: "የመጨረሻ ማመሳሰል", never: "ገና አልተመሳሰለም",
+    pending: "የሚጠብቁ ለውጦች", cached: "ለእርስዎ ተፈቅደው የተቀመጡ መዛግብት", offlineNote: "ከመስመር ውጪ ነዎት፤ የሚታዩት ቀድሞ ለእርስዎ ተፈቅደው የተቀመጡ መዛግብት ብቻ ናቸው።", pendingNote: "የሚጠብቁ ለውጦች ስላሉ የመጨረሻው የተመሳሰለ ታሪክ ይታያል።", loading: "ታሪካዊ መዛግብት በመጫን ላይ…", unavailable: "ለእርስዎ ቀድሞ የተቀመጠ ታሪክ የለም፤ ኢንተርኔት ሲመለስ እንደገና ይክፈቱ።",
   },
 } as const;

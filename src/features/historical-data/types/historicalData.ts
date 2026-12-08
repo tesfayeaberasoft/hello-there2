@@ -8,8 +8,10 @@ import type { Role } from "@/types/models";
 import type { FinancialYear, FinanceHistoryRecord, FinanceCorrection, AttendanceHistoryRecord, AssetHistoryRecord, ArchiveDocument } from "./part2";
 
 export type CalendarType = "ethiopian" | "gregorian";
-export type HistoryTab = "dashboard" | "students" | "education" | "leadership" | "departments" | "finance" | "attendance" | "assets" | "documents" | "closing" | "audit";
-export type HistoryCategory = Exclude<HistoryTab, "dashboard">;
+export type HistoryTab = "dashboard" | "students" | "education" | "leadership" | "departments" | "finance" | "attendance" | "assets" | "documents" | "closing" | "audit" | "timeline" | "report";
+/** Cross-category views (timeline, report) are visible to every history role and read only already-scoped rows. */
+export type HistoryView = "timeline" | "report";
+export type HistoryCategory = Exclude<HistoryTab, "dashboard" | HistoryView>;
 export type DepartmentKey =
   | "membership" | "education" | "communication" | "secretary" | "finance"
   | "assets" | "mezmur" | "arts" | "development" | "custom";
@@ -26,7 +28,7 @@ interface Scoped {
 /** Ethiopian academic year key, e.g. 2016 = 2016 ዓ.ም (Sep 2023 – Sep 2024). */
 export type EthYear = number;
 
-export interface AcademicYearRecord extends Scoped { year: EthYear; status: "closed" | "active" }
+export interface AcademicYearRecord extends Scoped { year: EthYear; status: "closed" | "active"; startDate?: string; endDate?: string }
 
 export interface StudentEnrollment { academicYear: EthYear; division: string; level: string; className: string; promoted: boolean }
 export interface StatusChange { date: string; from: StudentHistoryStatus; to: StudentHistoryStatus; note: string }
