@@ -16,4 +16,9 @@ describe("leadership announcement scope", () => {
     expect(announcementInWorkspace(ann(["finance_head"]), user, [], [], "t1", "baja", leadership, "leadership")).toBe(true);
     expect(announcementInWorkspace(ann(["finance_head"]), user, [], [], "t2", "x", leadership, "leadership")).toBe(false);
   });
+  it("allows leadership messages in the student inbox only for the receive-only fallback", () => {
+    expect(announcementInWorkspace(ann(["finance_head"]), user, [], [], "t1", "baja", leadership, "student")).toBe(false);
+    expect(announcementInWorkspace(ann(["finance_head"]), user, [], [], "t1", "baja", leadership, "student", true)).toBe(true);
+    expect(announcementInWorkspace(ann(["finance_head"]), user, [], [], "t2", "x", leadership, "student", true)).toBe(false);
+  });
 });

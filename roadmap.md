@@ -1,5 +1,12 @@
 # SSMS Roadmap
 
+## Current request: bell preview and receive-only department-head announcements — 2026-12-09
+- [ ] Show only the three newest scoped notifications in the bell, replacing the oldest visible item when a fourth arrives
+- [ ] Route ሁሉንም ተመልከት to the canonical school announcements page with active navigation
+- [ ] Deliver incoming department/leadership announcements on the student page for active heads without publishing permission
+- [ ] Add focused regressions; run the full suite, TypeScript and production build, and verify 390/768/1440px without horizontal overflow
+- [ ] Update verification records and commit the completed changes
+
 ## Current request: open-2020 contributions, income categories and report exports — 2026-12-09
 - [ ] Trace and correct the tenant-owned open-budget-year guard for monthly contributions
 - [ ] Remove ዝግጅት and የልማት ፕሮጀክት from income choices only; retain both for expenses

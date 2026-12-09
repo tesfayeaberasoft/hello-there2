@@ -52,9 +52,10 @@ export function AnnouncementsPage({quick,departmentId}:{quick?:Quick;departmentI
  useQuickDone(quick,open);
  if(!user)return null;
  const scopedUsers=db.users.filter(candidate=>candidate.active&&(db.tenantSlug?candidate.tenantId===tenantId&&(!candidate.schoolSlug||candidate.schoolSlug===schoolSlug):(!candidate.tenantId||candidate.tenantId===tenantId)));
+ const studentLeadershipInbox=workspace==='student'&&!all&&!dept&&publishDepartmentIds.length===0&&activeLeadership.length>0;
  const relevant:AnnouncementEntry[]=[
-   ...db.announcements.filter(a=>announcementInWorkspace(a,user,db.students,db.classes,tenantId,schoolSlug,viewLeadership,workspace)).map(a=>({...a,source:"announcement" as const})),
-   ...db.phase3Records.filter(record=>phase3AnnouncementInWorkspace(record,user,db.students,holders,tenantId,new Date().toISOString(),viewLeadership,workspace)).map(record=>({id:record.id,title:record.title,body:record.kind==='practice'?'':record.body,priority:'normal' as const,targetType:record.targetType,targetIds:record.targetIds,authorId:record.authorId,authorName:record.authorName,createdAt:record.createdAt,readBy:record.readBy,source:'phase3' as const,...(record.kind==='practice'?{schedule:{date:record.date,startTime:record.startTime,endTime:record.endTime,location:record.location}}:{})}))
+   ...db.announcements.filter(a=>announcementInWorkspace(a,user,db.students,db.classes,tenantId,schoolSlug,viewLeadership,workspace,studentLeadershipInbox)).map(a=>({...a,source:"announcement" as const})),
+   ...db.phase3Records.filter(record=>phase3AnnouncementInWorkspace(record,user,db.students,holders,tenantId,new Date().toISOString(),viewLeadership,workspace,studentLeadershipInbox)).map(record=>({id:record.id,title:record.title,body:record.kind==='practice'?'':record.body,priority:'normal' as const,targetType:record.targetType,targetIds:record.targetIds,authorId:record.authorId,authorName:record.authorName,createdAt:record.createdAt,readBy:record.readBy,source:'phase3' as const,...(record.kind==='practice'?{schedule:{date:record.date,startTime:record.startTime,endTime:record.endTime,location:record.location}}:{})}))
  ];
  const canPublish=workspace!=='student'&&(all||publishDepartmentIds.length>0);
  const sentRows=relevant.filter(entry=>entry.authorId===user.id);

@@ -12,7 +12,9 @@ import { useScopedPath } from "@/hooks/use-scoped-path";
 
 export function notificationsFor(all: AppNotification[], user: User | undefined): AppNotification[] {
   if (!user) return [];
-  return all.filter((n) => n.userId === user.id || n.role === user.role || (!n.userId && !n.role));
+  return all
+    .filter((n) => (n.userId ? n.userId === user.id : n.role === user.role))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 const DOT: Record<AppNotification["kind"], string> = {
@@ -52,9 +54,9 @@ export function NotificationBell() {
             </button>
           )}
         </div>
-        <ul className="max-h-80 overflow-y-auto">
+        <ul data-testid="notification-preview-list" className="max-h-80 overflow-y-auto">
           {mine.length === 0 && <li className="p-6 text-center text-sm text-muted-foreground">{t.shell.noNotifications}</li>}
-          {mine.slice(0, 8).map((n) => (
+          {mine.slice(0, 3).map((n) => (
             <li key={n.id}>
               <button
                 onClick={() => markRead(n.id)}
@@ -72,7 +74,7 @@ export function NotificationBell() {
         </ul>
         <div className="border-t p-2">
           <Button asChild variant="ghost" className="tap w-full">
-            <Link to={scope("/notifications") as "/notifications"}>{t.actions.seeAll}</Link>
+            <Link to={scope("/announcements") as "/announcements"}>{t.actions.seeAll}</Link>
           </Button>
         </div>
       </PopoverContent>
