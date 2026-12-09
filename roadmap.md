@@ -372,3 +372,5 @@
 - [ ] Preserve source enrollments, mirror destination membership enrollment, and show active responsibilities without duplicating appointments
 - [ ] Add regressions, run full tests and production verification, and check signed-in 390/768/1440px flows
 - [ ] Commit focused changes and report verified results
+
+- [x] Announcements: student-targeted role announcements hidden from student-leader leadership view (tested, build + 390/768/1440 checked)

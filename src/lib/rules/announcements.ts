@@ -75,8 +75,12 @@ export function announcementInWorkspace(
     return announcementVisibleToUser(announcement, user, students, classes, tenantId, schoolSlug, EMPTY_LEADERSHIP_SCOPE);
   }
   if (announcement.authorId !== user.id && !["all", "role", "department"].includes(announcement.targetType)) return false;
-  if (announcement.authorId !== user.id && announcement.targetType === "role" && !leadership.roles.some((role) => announcement.targetIds.includes(role))) {
-    return false;
+  if (announcement.authorId !== user.id && announcement.targetType === "role") {
+    // Student-role targeting belongs to the student inbox; leadership sees only its own leadership roles.
+    if (announcement.targetIds.includes("student")) return false;
+    const leaderRoles = leadership.roles.filter((role) => role !== "student");
+    if (!leaderRoles.some((role) => announcement.targetIds.includes(role))) return false;
+    return announcementVisibleToUser(announcement, user, students, classes, tenantId, schoolSlug, leadership);
   }
   return announcementVisibleToUser(announcement, user, students, classes, tenantId, schoolSlug, leadership);
 }
