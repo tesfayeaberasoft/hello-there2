@@ -6,6 +6,7 @@ import { useDb, type Result } from '@/stores/db';
 import { useCan } from '@/hooks/use-session';
 import { RequirePerm } from '@/components/common/RequirePerm';
 import { PageHeader } from '@/components/common/PageHeader';
+import { OperationalPeriodNotice } from '@/components/common/OperationalPeriodNotice';
 import { Panel } from '@/components/common/Panel';
 import { StatCard } from '@/components/common/StatCard';
 import { Field } from '@/components/common/Field';
@@ -17,7 +18,6 @@ import { todayIso } from '@/lib/ethiopian-calendar';
 import { availableQuantity, issuedNotReturned, outstandingQuantity, validateReturn, allocatableForEvent } from '@/lib/rules/assets';
 import { matchesAny } from '@/lib/amharic-search';
 import { submitOrQueue } from '@/lib/sync-queue';
-import { downloadCsv } from '@/lib/export';
 import { assets as a } from '@/i18n/am/assets';
 import { finance as f } from '@/i18n/am/finance';
 import type { AssetCondition } from '@/types/models';
@@ -54,7 +54,7 @@ function AssetsBody({quick}:{quick?:Quick}){
    if(['issue','damage','missing','schedule','allocate'].includes(m)&&(!asset||!whole(get('quantity'))))throw Error(a.invalid);
    if(m==='add'){
     if(!get('name').trim()||!s.assetCategories.some(c=>c.id===get('categoryId'))||!whole(get('total'))||!whole(get('initialDamage'),0)||Number(get('initialDamage'))>Number(get('total'))||!Number.isFinite(Number(get('value')))||Number(get('value'))<0||!get('date')||!get('location').trim())throw Error(a.invalid);
-    s.addAsset({name:get('name').trim(),categoryId:get('categoryId'),totalQuantity:Number(get('total')),damagedQuantity:Number(get('initialDamage')),condition:get('condition') as AssetCondition,location:get('location').trim(),unitValue:Number(get('value')),acquiredDate:get('date'),notes:get('note')});
+    r=s.addAsset({name:get('name').trim(),categoryId:get('categoryId'),totalQuantity:Number(get('total')),damagedQuantity:Number(get('initialDamage')),condition:get('condition') as AssetCondition,location:get('location').trim(),unitValue:Number(get('value')),acquiredDate:get('date'),notes:get('note')});
    }else if(m==='addCategory'){
     if(!get('name').trim())throw Error(a.invalid);s.addAssetCategory({name:get('name').trim(),color:'teal'});
    }else if(m==='issue'){
@@ -88,8 +88,8 @@ function AssetsBody({quick}:{quick?:Quick}){
  const text=(key:string,label:string,type='text',required=true)=><Text label={label} value={get(key)} onChange={x=>put(key,x)} type={type} required={required} {...(type==='number'?{min:0,step:['value','cost'].includes(key)?'0.01':'1'}:{})}/>;
  const pick=(key:string,label:string,items:{id:string;name:string}[],optional=false)=><Pick label={label} value={get(key)} onChange={x=>put(key,x)} options={items} optional={optional}/>;
  const date=(key:string,label:string)=><Field label={label}><DateField value={get(key)} onChange={x=>put(key,x)}/></Field>;
- const exportAssets=()=>downloadCsv(a.inventory,[a.code,a.name,a.total,a.damaged,a.issued,a.available,a.location],assets.map(x=>[x.code,/^[=+\-@]/.test(x.name)?`'${x.name}`:x.name,x.totalQuantity,x.damagedQuantity,issuedNotReturned(x.id,db.assetIssues),availableQuantity(x,db.assetIssues),/^[=+\-@]/.test(x.location)?`'${x.location}`:x.location]));
- return <div className="min-w-0 space-y-4">{!quick&&<><PageHeader title={a.title} description={a.description} icon={Boxes} accent="orange" actions={<><Action onClick={exportAssets}>{f.export}</Action>{manage&&<Action onClick={()=>open('add')}>{a.add}</Action>}</>}/>
+ return <div className="min-w-0 space-y-4">{!quick&&<><PageHeader title={a.title} description={a.description} icon={Boxes} accent="orange" actions={manage&&<Action onClick={()=>open('add')}>{a.add}</Action>}/>
+ <OperationalPeriodNotice kinds={['academic','financial']} />
  <div className="grid gap-3 sm:grid-cols-3"><StatCard label={a.total} value={assets.reduce((n,x)=>n+x.totalQuantity,0)} icon={Boxes} accent="orange"/><StatCard label={a.available} value={assets.reduce((n,x)=>n+availableQuantity(x,db.assetIssues),0)} icon={PackageCheck} accent="success"/><StatCard label={a.issued} value={assets.reduce((n,x)=>n+issuedNotReturned(x.id,db.assetIssues),0)} icon={PackageMinus} accent="gold"/></div>
  <TabPills tabs={['inventory','categories','issues','maintenance','allocations','history'] as const} value={tab} onChange={setTab} label={a.title} labels={a}/>{manage&&<Fab label={a.add} onClick={()=>open('add')}/>}
  <FilterBar summary={query||undefined}><div className="grid gap-3 sm:grid-cols-3"><SearchInput value={query} onChange={setQuery}/><Pick label={a.category} value={category} onChange={setCategory} options={db.assetCategories} optional/><Pick label={a.asset} value={assetFilter} onChange={setAssetFilter} options={db.assets} optional/></div></FilterBar>

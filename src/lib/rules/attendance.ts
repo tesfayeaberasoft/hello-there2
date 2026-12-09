@@ -1,6 +1,25 @@
+import { studentInYear } from './year-roster';
+import { inTenant, type LoginTenant } from './login';
 import type { AttendanceSession, AttendanceSource, AttendanceStatus, LessonSchedule, Role, SchoolClass, Student, Weekday } from "@/types/models";
 
 const WEEKDAYS: Weekday[] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+
+/** Monday-first order shown in the attendance session picker. */
+export const SESSION_DAYS: Weekday[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
+export function weekdayOfDate(date: string): Weekday | undefined {
+  const parsed = new Date(`${date}T12:00:00Z`);
+  return Number.isNaN(parsed.getTime()) ? undefined : WEEKDAYS[parsed.getUTCDay()];
+}
+
+export function validSessionTime(time: string): boolean {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+}
+
+/** Stored name for a manually chosen day + time session, e.g. "ሰኞ · 09:00". */
+export function manualSessionName(day: Weekday, time: string, dayLabels: Record<Weekday, string>): string {
+  return `${dayLabels[day]} · ${time}`;
+}
 
 /** Dynamic attendance choices come only from this school's configured lessons on the selected date. */
 export function attendanceScheduleOptions(
@@ -36,12 +55,19 @@ export function attendanceForRole(sessions: AttendanceSession[], role: Role | un
   return source ? sessions.filter(s => attendanceSource(s) === source) : sessions;
 }
 
-export function attendanceRoster(students: Student[], classes: SchoolClass[], group: string, yearId: string, source: AttendanceSource): Student[] {
-  return students.filter(st => st.status === "active" && (source === "membership"
-    ? group === "membership:all" || (group.startsWith("division:")
-      ? st.division_id === group.slice(9) || classes.some(c => c.id === st.classId && c.division_id === group.slice(9))
-      : st.classId === group)
-    : st.enrollments.some(e => e.classId === group && e.academicYearId === yearId && e.status === "enrolled")));
+export function attendanceRoster(students: Student[], classes: SchoolClass[], group: string, yearId: string, source: AttendanceSource, tenant?: LoginTenant): Student[] {
+  if (!yearId) return [];
+  return students.flatMap(st => {
+    if (tenant && !inTenant(st, tenant)) return [];
+    const row = studentInYear(st, yearId);
+    if (!row || row.status !== 'active') return [];
+    const cls = classes.find(c => c.id === row.classId && c.academicYearId === yearId);
+    if (!cls) return [];
+    const matches = source === 'membership' && group === 'membership:all'
+      || source === 'membership' && group.startsWith('division:') && (row.division_id ?? cls.division_id) === group.slice(9)
+      || row.classId === group;
+    return matches ? [row] : [];
+  });
 }
 
 /** Only one session per class + academic year + date + session name. */

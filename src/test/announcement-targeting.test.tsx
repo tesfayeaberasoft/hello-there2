@@ -392,6 +392,13 @@ describe("targeted communication and department announcements", () => {
     expect(screen.getByText(sent.title)).toBeTruthy();
     expect(screen.getByText(broadcast.title)).toBeTruthy();
     expect(screen.queryByText(received.title)).toBeNull();
+    const searchBox = screen.getByLabelText("ማስታወቂያ በርዕስ ወይም በይዘት ይፈልጉ");
+    fireEvent.change(searchBox, { target: { value: "የራሴ" } });
+    expect(screen.getByText(broadcast.title)).toBeTruthy();
+    expect(screen.queryByText(sent.title)).toBeNull();
+    fireEvent.change(searchBox, { target: { value: "የማይገኝ-ቃል" } });
+    expect(screen.getByText("እዚህ ምንም ማስታወቂያ የለም")).toBeTruthy();
+    fireEvent.change(searchBox, { target: { value: "" } });
     fireEvent.click(screen.getByText(sent.title));
     expect(screen.getByText(pupil.fullName)).toBeTruthy();
   });

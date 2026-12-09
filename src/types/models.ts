@@ -74,6 +74,9 @@ export type StudentStatus = "active" | "inactive" | "archived" | "transferred" |
 export type EnrollmentStatus = "enrolled" | "promoted" | "repeated" | "graduated";
 
 export interface Enrollment {
+  /** Progression belongs to the destination, never overwriting source-year history. */
+  fromAcademicYearId?: string;
+  progression?: "promoted" | "repeated";
   division_id?: string;
   level_id?: string;
   academicYearId: string;
@@ -131,6 +134,9 @@ export interface AttendanceSession {
   sessionName: string;
   /** Tenant-owned lesson slot used to record this session. */
   scheduleId?: string;
+  /** Selected weekday and start time (HH:MM) of the session. */
+  day?: Weekday;
+  time?: string;
   recordedBy: string;
   source?: AttendanceSource;
   recordedByRole?: Role;
